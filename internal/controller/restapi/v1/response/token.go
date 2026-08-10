@@ -1,6 +1,6 @@
 package response
 
-// Token -.
+// Token
 type Token struct {
-	Token string `json:"token" example:"eyJhbGciOiJIUzI1NiIs..."`
+	Token string `json:"token" examples:"eyJhbGciOiJIUzI1NiIs..."`
 } // @name v1.Token

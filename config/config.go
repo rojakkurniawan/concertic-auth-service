@@ -8,7 +8,7 @@ import (
 )
 
 type (
-	// Config -.
+	// Config
 	Config struct {
 		App  app
 		HTTP http
@@ -17,13 +17,13 @@ type (
 		JWT  jwt
 	}
 
-	// App -.
+	// App
 	app struct {
 		Name    string `env:"APP_NAME,required"`
 		Version string `env:"APP_VERSION,required"`
 	}
 
-	// HTTP -.
+	// HTTP
 	http struct {
 		Port            string        `env:"HTTP_PORT"             envDefault:"8080"`
 		ReadTimeout     time.Duration `env:"HTTP_READ_TIMEOUT"     envDefault:"5s"`
@@ -31,12 +31,12 @@ type (
 		ShutdownTimeout time.Duration `env:"HTTP_SHUTDOWN_TIMEOUT" envDefault:"5s"`
 	}
 
-	// Log -.
+	// Log
 	log struct {
 		Level string `env:"LOG_LEVEL" envDefault:"info"`
 	}
 
-	// PG -.
+	// PG
 	pg struct {
 		URL          string        `env:"PG_URL,required"`
 		PoolMax      int           `env:"PG_POOL_MAX"      envDefault:"5"`
@@ -45,7 +45,7 @@ type (
 		Timezone     string        `env:"PG_TIMEZONE"      envDefault:"UTC"`
 	}
 
-	// JWT -.
+	// JWT
 	jwt struct {
 		Secret      string        `env:"JWT_SECRET,required"`
 		TokenExpiry time.Duration `env:"JWT_TOKEN_EXPIRY" envDefault:"24h"`

@@ -5,7 +5,7 @@ import (
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/logger"
 )
 
-// V1 -.
+// V1
 type V1 struct {
 	u usecase.User
 	l logger.Interface

@@ -1,4 +1,3 @@
-// Package user implements the Postgres-backed User repository.
 package user
 
 import (
@@ -15,17 +14,17 @@ import (
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/postgres"
 )
 
-// Repo -.
+// Repo
 type Repo struct {
 	*postgres.Postgres
 }
 
-// New -.
+// New
 func New(pg *postgres.Postgres) repo.UserRepo {
 	return &Repo{pg}
 }
 
-// Store -.
+// Store
 func (r *Repo) Store(ctx context.Context, user *entity.User) error {
 	sql, args, err := r.Builder.
 		Insert("users").
@@ -49,12 +48,12 @@ func (r *Repo) Store(ctx context.Context, user *entity.User) error {
 	return nil
 }
 
-// GetByID -.
+// GetByID
 func (r *Repo) GetByID(ctx context.Context, id string) (entity.User, error) {
 	return r.getUser(ctx, "id", id)
 }
 
-// GetByEmail -.
+// GetByEmail
 func (r *Repo) GetByEmail(ctx context.Context, email string) (entity.User, error) {
 	return r.getUser(ctx, "email", email)
 }

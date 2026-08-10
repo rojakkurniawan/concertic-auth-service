@@ -11,7 +11,17 @@ import (
 	"github.com/rojakkurniawan/concertic-auth-service/internal/entity"
 )
 
-// register -.
+// @Summary     Register
+// @Description Register a new user
+// @ID          register
+// @Tags        Auth
+// @Produce     json
+// @Param       request body     request.Register true "Registration data"
+// @Success     201     {object} response.User
+// @Failure     400     {object} response.Error
+// @Failure     409     {object} response.Error
+// @Failure     500     {object} response.Error
+// @Router      /auth/register [post]
 func (r *V1) register(ctx *gin.Context) {
 	var body request.Register
 
@@ -38,7 +48,17 @@ func (r *V1) register(ctx *gin.Context) {
 	ctx.JSON(http.StatusCreated, response.NewUser(user))
 }
 
-// login -.
+// @Summary     Login
+// @Description Authenticate user and get JWT token
+// @ID          login
+// @Tags        Auth
+// @Produce     json
+// @Param       request body     request.Login true "Login credentials"
+// @Success     200     {object} response.Token
+// @Failure     400     {object} response.Error
+// @Failure     401     {object} response.Error
+// @Failure     500     {object} response.Error
+// @Router      /auth/login [post]
 func (r *V1) login(ctx *gin.Context) {
 	var body request.Login
 

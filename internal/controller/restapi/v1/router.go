@@ -9,7 +9,7 @@ import (
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/logger"
 )
 
-// NewRoutes -.
+// NewRoutes
 func NewRoutes(apiV1Group *gin.RouterGroup, u usecase.User, jwtManager *jwt.Manager, l logger.Interface) {
 	r := &V1{
 		u: u,

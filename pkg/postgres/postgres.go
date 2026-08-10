@@ -21,7 +21,7 @@ const (
 	_defaultTimezone     = "UTC"
 )
 
-// Postgres -.
+// Postgres
 type Postgres struct {
 	maxPoolSize  int
 	connAttempts int
@@ -32,7 +32,7 @@ type Postgres struct {
 	Pool    *pgxpool.Pool
 }
 
-// New -.
+// New
 func New(url string, opts ...Option) (*Postgres, error) {
 	pg := &Postgres{
 		maxPoolSize:  _defaultMaxPoolSize,
@@ -124,7 +124,7 @@ func New(url string, opts ...Option) (*Postgres, error) {
 	return nil, fmt.Errorf("postgres - NewPostgres - connAttempts == 0: %w", lastErr)
 }
 
-// Close -.
+// Close
 func (p *Postgres) Close() {
 	if p.Pool != nil {
 		p.Pool.Close()

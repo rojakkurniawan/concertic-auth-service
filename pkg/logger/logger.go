@@ -7,7 +7,7 @@ import (
 	"github.com/rs/zerolog"
 )
 
-// Interface -.
+// Interface
 type Interface interface {
 	Debug(message any, args ...any)
 	Info(message string, args ...any)
@@ -16,14 +16,14 @@ type Interface interface {
 	Fatal(message any, args ...any)
 }
 
-// Logger -.
+// Logger
 type Logger struct {
 	logger *zerolog.Logger
 }
 
 var _ Interface = (*Logger)(nil)
 
-// New -.
+// New
 func New(level string) *Logger {
 	var l zerolog.Level
 
@@ -55,27 +55,27 @@ func New(level string) *Logger {
 	}
 }
 
-// Debug -.
+// Debug
 func (l *Logger) Debug(message any, args ...any) {
 	l.msg(zerolog.DebugLevel, message, args...)
 }
 
-// Info -.
+// Info
 func (l *Logger) Info(message string, args ...any) {
 	l.log(zerolog.InfoLevel, message, args...)
 }
 
-// Warn -.
+// Warn
 func (l *Logger) Warn(message string, args ...any) {
 	l.log(zerolog.WarnLevel, message, args...)
 }
 
-// Error -.
+// Error
 func (l *Logger) Error(message any, args ...any) {
 	l.msg(zerolog.ErrorLevel, message, args...)
 }
 
-// Fatal -.
+// Fatal
 func (l *Logger) Fatal(message any, args ...any) {
 	l.msg(zerolog.FatalLevel, message, args...)
 

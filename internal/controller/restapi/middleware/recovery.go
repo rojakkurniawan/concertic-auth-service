@@ -20,7 +20,7 @@ func logPanic(l logger.Interface) gin.RecoveryFunc {
 	}
 }
 
-// Recovery -.
+// Recovery
 func Recovery(l logger.Interface) gin.HandlerFunc {
 	return gin.CustomRecoveryWithWriter(io.Discard, logPanic(l))
 }

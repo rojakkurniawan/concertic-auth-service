@@ -15,7 +15,15 @@ import (
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/logger"
 )
 
-// NewRouter -.
+// NewRouter
+// Swagger spec:
+//
+//	@title							Concertic Auth Service API
+//	@version						1.0
+//	@description					REST API for authentication and user management.
+//	@servers.url					http://localhost:8080/v1
+//	@servers.description			Local development server
+//	@securityDefinitions.bearerauth	BearerAuth
 func NewRouter(app *gin.Engine, u usecase.User, jwtManager *jwt.Manager, l logger.Interface) {
 	// Options
 	app.Use(ginlogger.SetLogger(
@@ -33,6 +41,10 @@ func NewRouter(app *gin.Engine, u usecase.User, jwtManager *jwt.Manager, l logge
 	app.GET("/healthz", func(ctx *gin.Context) {
 		ctx.Status(http.StatusOK)
 	})
+
+	// OpenAPI
+	app.StaticFile("/openapi.json", "./docs/swagger.json")
+	app.StaticFile("/openapi.yaml", "./docs/swagger.yaml")
 
 	// Routers
 	apiV1Group := app.Group("/v1")

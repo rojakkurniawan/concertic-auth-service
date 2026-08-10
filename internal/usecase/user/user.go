@@ -15,13 +15,13 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-// UseCase -.
+// UseCase
 type UseCase struct {
 	repo repo.UserRepo
 	jwt  *jwt.Manager
 }
 
-// New -.
+// New
 func New(r repo.UserRepo, j *jwt.Manager) usecase.User {
 	return &UseCase{
 		repo: r,
@@ -29,7 +29,7 @@ func New(r repo.UserRepo, j *jwt.Manager) usecase.User {
 	}
 }
 
-// Register -.
+// Register
 func (uc *UseCase) Register(ctx context.Context, username, email, password string) (entity.User, error) {
 	username = strings.TrimSpace(username)
 	email = strings.ToLower(strings.TrimSpace(email))
@@ -58,7 +58,7 @@ func (uc *UseCase) Register(ctx context.Context, username, email, password strin
 	return user, nil
 }
 
-// Login -.
+// Login
 func (uc *UseCase) Login(ctx context.Context, email, password string) (string, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 
@@ -84,7 +84,7 @@ func (uc *UseCase) Login(ctx context.Context, email, password string) (string, e
 	return token, nil
 }
 
-// GetUser -.
+// GetUser
 func (uc *UseCase) GetUser(ctx context.Context, userID string) (entity.User, error) {
 	user, err := uc.repo.GetByID(ctx, userID)
 	if err != nil {

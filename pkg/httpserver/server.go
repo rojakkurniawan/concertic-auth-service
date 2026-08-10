@@ -1,4 +1,3 @@
-// Package httpserver implements HTTP server.
 package httpserver
 
 import (
@@ -20,7 +19,7 @@ const (
 	_defaultShutdownTimeout = 3 * time.Second
 )
 
-// Server -.
+// Server
 type Server struct {
 	ctx context.Context
 	eg  *errgroup.Group
@@ -37,7 +36,7 @@ type Server struct {
 	logger logger.Interface
 }
 
-// New -.
+// New
 func New(l logger.Interface, opts ...Option) *Server {
 	group, ctx := errgroup.WithContext(context.Background())
 	group.SetLimit(1)
@@ -74,7 +73,7 @@ func New(l logger.Interface, opts ...Option) *Server {
 	return s
 }
 
-// Start -.
+// Start
 func (s *Server) Start() {
 	s.eg.Go(func() error {
 		err := s.server.ListenAndServe()
@@ -92,12 +91,12 @@ func (s *Server) Start() {
 	s.logger.Info("restapi server - Server - Started")
 }
 
-// Notify -.
+// Notify
 func (s *Server) Notify() <-chan error {
 	return s.notify
 }
 
-// Shutdown -.
+// Shutdown
 func (s *Server) Shutdown() error {
 	var shutdownErrors []error
 

@@ -11,7 +11,7 @@ import (
 
 const _bearerParts = 2
 
-// UserIDContextKey -.
+// UserIDContextKey
 const UserIDContextKey = "userID"
 
 type errorResponse struct {

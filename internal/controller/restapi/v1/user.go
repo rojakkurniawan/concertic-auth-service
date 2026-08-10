@@ -11,7 +11,17 @@ import (
 	"github.com/rojakkurniawan/concertic-auth-service/internal/entity"
 )
 
-// profile -.
+// @Summary     Get profile
+// @Description Get current user profile
+// @ID          profile
+// @Tags        User
+// @Produce     json
+// @Success     200 {object} response.User
+// @Failure     401 {object} response.Error
+// @Failure     404 {object} response.Error
+// @Failure     500 {object} response.Error
+// @Security    BearerAuth
+// @Router      /user/profile [get]
 func (r *V1) profile(ctx *gin.Context) {
 	value, exists := ctx.Get(middleware.UserIDContextKey)
 	if !exists {

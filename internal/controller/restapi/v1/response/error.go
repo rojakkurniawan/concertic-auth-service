@@ -1,6 +1,6 @@
 package response
 
-// Error -.
+// Error
 type Error struct {
-	Error string `json:"error" example:"message"`
+	Error string `json:"error" examples:"message"`
 } // @name v1.Error
