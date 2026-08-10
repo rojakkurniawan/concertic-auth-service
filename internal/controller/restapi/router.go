@@ -1,0 +1,42 @@
+package restapi
+
+import (
+	"net/http"
+	"os"
+
+	ginlogger "github.com/gin-contrib/logger"
+	"github.com/gin-gonic/gin"
+	"github.com/rs/zerolog"
+
+	"github.com/rojakkurniawan/concertic-auth-service/internal/controller/restapi/middleware"
+	v1 "github.com/rojakkurniawan/concertic-auth-service/internal/controller/restapi/v1"
+	"github.com/rojakkurniawan/concertic-auth-service/internal/usecase"
+	"github.com/rojakkurniawan/concertic-auth-service/pkg/jwt"
+	"github.com/rojakkurniawan/concertic-auth-service/pkg/logger"
+)
+
+// NewRouter -.
+func NewRouter(app *gin.Engine, u usecase.User, jwtManager *jwt.Manager, l logger.Interface) {
+	// Options
+	app.Use(ginlogger.SetLogger(
+		ginlogger.WithUTC(true),
+		ginlogger.WithWriter(os.Stdout),
+		ginlogger.WithSkipPath([]string{"/healthz"}),
+		ginlogger.WithMessage("HTTP request"),
+		ginlogger.WithLogger(func(_ *gin.Context, l zerolog.Logger) zerolog.Logger {
+			return l.Output(os.Stdout)
+		}),
+	))
+	app.Use(middleware.Recovery(l))
+
+	// K8s probe
+	app.GET("/healthz", func(ctx *gin.Context) {
+		ctx.Status(http.StatusOK)
+	})
+
+	// Routers
+	apiV1Group := app.Group("/v1")
+	{
+		v1.NewRoutes(apiV1Group, u, jwtManager, l)
+	}
+}

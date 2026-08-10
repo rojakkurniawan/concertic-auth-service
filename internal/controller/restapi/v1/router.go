@@ -1,0 +1,33 @@
+package v1
+
+import (
+	"github.com/gin-gonic/gin"
+
+	"github.com/rojakkurniawan/concertic-auth-service/internal/controller/restapi/middleware"
+	"github.com/rojakkurniawan/concertic-auth-service/internal/usecase"
+	"github.com/rojakkurniawan/concertic-auth-service/pkg/jwt"
+	"github.com/rojakkurniawan/concertic-auth-service/pkg/logger"
+)
+
+// NewRoutes -.
+func NewRoutes(apiV1Group *gin.RouterGroup, u usecase.User, jwtManager *jwt.Manager, l logger.Interface) {
+	r := &V1{
+		u: u,
+		l: l,
+	}
+
+	// Public routes
+	authGroup := apiV1Group.Group("/auth")
+	{
+		authGroup.POST("/register", r.register)
+		authGroup.POST("/login", r.login)
+	}
+
+	// Protected routes
+	protected := apiV1Group.Group("", middleware.Auth(jwtManager))
+
+	userGroup := protected.Group("/user")
+	{
+		userGroup.GET("/profile", r.profile)
+	}
+}

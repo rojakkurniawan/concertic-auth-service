@@ -1,0 +1,26 @@
+package middleware
+
+import (
+	"fmt"
+	"io"
+	"net/http"
+	"runtime/debug"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/rojakkurniawan/concertic-auth-service/pkg/logger"
+)
+
+func logPanic(l logger.Interface) gin.RecoveryFunc {
+	return func(ctx *gin.Context, recovered any) {
+		err := fmt.Errorf("%s %s: panic recovered: %v\n%s", ctx.Request.Method, ctx.Request.URL.Path, recovered, debug.Stack())
+
+		l.Error(err, "restapi - middleware - recovery")
+		ctx.AbortWithStatusJSON(http.StatusInternalServerError, errorResponse{Error: "internal server error"})
+	}
+}
+
+// Recovery -.
+func Recovery(l logger.Interface) gin.HandlerFunc {
+	return gin.CustomRecoveryWithWriter(io.Discard, logPanic(l))
+}
