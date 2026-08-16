@@ -19,8 +19,7 @@ help:
 	@echo   make migrate-down     Roll back latest migration
 	@echo   make openapi          Generate OpenAPI documentation
 	@echo   make deps             Tidy and verify dependencies
-	@echo   make format           Format Go source files with gofumpt
-	@echo   make lint             Run configured linters
+	@echo   make format           Format Go source files
 	@echo   make build            Build application
 	@echo   make run              Run application locally
 	@echo   make compose-up-db    Start database container only
@@ -72,12 +71,8 @@ deps:
 .PHONY: deps
 
 format:
-	go tool golangci-lint fmt
+	go fmt ./...
 .PHONY: format
-
-lint:
-	go tool golangci-lint run
-.PHONY: lint
 
 build:
 	go build -o concertic-auth-service.exe ./cmd/app
