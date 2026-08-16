@@ -9,31 +9,42 @@ endif
 
 help:
 	@echo Available commands:
-	@echo   make compose-up       Start database container
-	@echo   make compose-down     Stop Docker Compose services
-	@echo   make compose-logs     Follow database logs
+	@echo   make compose-up       Build and start application stack
+	@echo   make compose-down     Stop application stack
+	@echo   make compose-logs     Follow container logs
+	@echo   make compose-ps       Show container status
 	@echo   make migrate-create   Create migration file
 	@echo   make migrate-status   Show migration status
 	@echo   make migrate-up       Apply pending migrations
 	@echo   make migrate-down     Roll back latest migration
 	@echo   make openapi          Generate OpenAPI documentation
 	@echo   make deps             Tidy and verify dependencies
-	@echo   make format           Format Go source files
+	@echo   make format           Format Go source files with gofumpt
+	@echo   make lint             Run configured linters
 	@echo   make build            Build application
-	@echo   make run              Run application
+	@echo   make run              Run application locally
+	@echo   make compose-up-db    Start database container only
 .PHONY: help
 
 compose-up:
-	docker compose up -d --wait db
+	docker compose up --build -d --wait app
 .PHONY: compose-up
+
+compose-up-db:
+	docker compose up -d --wait db
+.PHONY: compose-up-db
 
 compose-down:
 	docker compose down --remove-orphans
 .PHONY: compose-down
 
 compose-logs:
-	docker compose logs -f db
+	docker compose logs -f db migrate app
 .PHONY: compose-logs
+
+compose-ps:
+	docker compose ps -a
+.PHONY: compose-ps
 
 migrate-create:
 	go tool goose create $(name) sql
@@ -61,8 +72,12 @@ deps:
 .PHONY: deps
 
 format:
-	go fmt ./...
+	go tool golangci-lint fmt
 .PHONY: format
+
+lint:
+	go tool golangci-lint run
+.PHONY: lint
 
 build:
 	go build -o concertic-auth-service.exe ./cmd/app

@@ -59,29 +59,33 @@ func (uc *UseCase) Register(ctx context.Context, username, email, password strin
 }
 
 // Login
-func (uc *UseCase) Login(ctx context.Context, email, password string) (string, error) {
+func (uc *UseCase) Login(ctx context.Context, email, password string) (entity.AuthToken, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 
 	user, err := uc.repo.GetByEmail(ctx, email)
 	if err != nil {
 		if errors.Is(err, entity.ErrUserNotFound) {
-			return "", entity.ErrInvalidCredentials
+			return entity.AuthToken{}, entity.ErrInvalidCredentials
 		}
 
-		return "", fmt.Errorf("UserUseCase - Login - uc.repo.GetByEmail: %w", err)
+		return entity.AuthToken{}, fmt.Errorf("UserUseCase - Login - uc.repo.GetByEmail: %w", err)
 	}
 
 	err = bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password))
 	if err != nil {
-		return "", entity.ErrInvalidCredentials
+		return entity.AuthToken{}, entity.ErrInvalidCredentials
 	}
 
 	token, err := uc.jwt.GenerateToken(user.ID)
 	if err != nil {
-		return "", fmt.Errorf("UserUseCase - Login - uc.jwt.GenerateToken: %w", err)
+		return entity.AuthToken{}, fmt.Errorf("UserUseCase - Login - uc.jwt.GenerateToken: %w", err)
 	}
 
-	return token, nil
+	return entity.AuthToken{
+		AccessToken: token,
+		TokenType:   "Bearer",
+		ExpiresIn:   int64(uc.jwt.TokenExpiry().Seconds()),
+	}, nil
 }
 
 // GetUser

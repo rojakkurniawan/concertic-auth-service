@@ -2,7 +2,6 @@ package v1
 
 import (
 	"github.com/gin-gonic/gin"
-
 	"github.com/rojakkurniawan/concertic-auth-service/internal/controller/restapi/middleware"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/usecase"
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/jwt"

@@ -1,18 +1,16 @@
 package restapi
 
 import (
-	"net/http"
 	"os"
 
 	ginlogger "github.com/gin-contrib/logger"
 	"github.com/gin-gonic/gin"
-	"github.com/rs/zerolog"
-
 	"github.com/rojakkurniawan/concertic-auth-service/internal/controller/restapi/middleware"
 	v1 "github.com/rojakkurniawan/concertic-auth-service/internal/controller/restapi/v1"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/usecase"
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/jwt"
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/logger"
+	"github.com/rs/zerolog"
 )
 
 // NewRouter
@@ -24,12 +22,12 @@ import (
 //	@servers.url					http://localhost:8080/v1
 //	@servers.description			Local development server
 //	@securityDefinitions.bearerauth	BearerAuth
-func NewRouter(app *gin.Engine, u usecase.User, jwtManager *jwt.Manager, l logger.Interface) {
+func NewRouter(app *gin.Engine, u usecase.User, healthChecker HealthChecker, jwtManager *jwt.Manager, swaggerEnabled bool, l logger.Interface) {
 	// Options
 	app.Use(ginlogger.SetLogger(
 		ginlogger.WithUTC(true),
 		ginlogger.WithWriter(os.Stdout),
-		ginlogger.WithSkipPath([]string{"/healthz"}),
+		ginlogger.WithSkipPath([]string{"/healthz", "/readyz"}),
 		ginlogger.WithMessage("HTTP request"),
 		ginlogger.WithLogger(func(_ *gin.Context, l zerolog.Logger) zerolog.Logger {
 			return l.Output(os.Stdout)
@@ -37,14 +35,19 @@ func NewRouter(app *gin.Engine, u usecase.User, jwtManager *jwt.Manager, l logge
 	))
 	app.Use(middleware.Recovery(l))
 
-	// K8s probe
-	app.GET("/healthz", func(ctx *gin.Context) {
-		ctx.Status(http.StatusOK)
-	})
+	app.HandleMethodNotAllowed = true
+	app.NoRoute(routeNotFound)
+	app.NoMethod(methodNotAllowed)
+
+	// K8s probes
+	app.GET("/healthz", liveness)
+	app.GET("/readyz", readiness(healthChecker))
 
 	// OpenAPI
-	app.StaticFile("/openapi.json", "./docs/swagger.json")
-	app.StaticFile("/openapi.yaml", "./docs/swagger.yaml")
+	if swaggerEnabled {
+		app.StaticFile("/openapi.json", "./docs/swagger.json")
+		app.StaticFile("/openapi.yaml", "./docs/swagger.yaml")
+	}
 
 	// Routers
 	apiV1Group := app.Group("/v1")

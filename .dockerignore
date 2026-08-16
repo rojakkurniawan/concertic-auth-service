@@ -1,12 +1,23 @@
 .git
-
-.dockerignore
-.env
-.env.example
 .gitignore
 
-docker-compose.yml
+.env
+.env.*
 
-LICENSE
+.idea
+.vscode
+
+docs
+
+bin
+tmp
+coverage
+coverage.out
+
+*.exe
+*.log
+
+Dockerfile
+docker-compose*.yml
 Makefile
-README*
+README.md

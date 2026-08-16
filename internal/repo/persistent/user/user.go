@@ -8,7 +8,6 @@ import (
 	sq "github.com/Masterminds/squirrel"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-
 	"github.com/rojakkurniawan/concertic-auth-service/internal/entity"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/repo"
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/postgres"

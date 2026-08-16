@@ -7,16 +7,25 @@ import (
 	"runtime/debug"
 
 	"github.com/gin-gonic/gin"
-
+	"github.com/rojakkurniawan/concertic-auth-service/internal/controller/restapi/v1/response"
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/logger"
 )
 
 func logPanic(l logger.Interface) gin.RecoveryFunc {
 	return func(ctx *gin.Context, recovered any) {
-		err := fmt.Errorf("%s %s: panic recovered: %v\n%s", ctx.Request.Method, ctx.Request.URL.Path, recovered, debug.Stack())
+		err := fmt.Errorf(
+			"%s %s: panic recovered: %v\n%s",
+			ctx.Request.Method,
+			ctx.Request.URL.Path,
+			recovered,
+			debug.Stack(),
+		)
 
 		l.Error(err, "restapi - middleware - recovery")
-		ctx.AbortWithStatusJSON(http.StatusInternalServerError, errorResponse{Error: "internal server error"})
+
+		ctx.AbortWithStatusJSON(http.StatusInternalServerError,
+			response.NewError(response.CodeInternalError, "internal server error"),
+		)
 	}
 }
 

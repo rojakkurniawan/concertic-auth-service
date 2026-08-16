@@ -7,9 +7,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"golang.org/x/sync/errgroup"
-
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/logger"
+	"golang.org/x/sync/errgroup"
 )
 
 const (

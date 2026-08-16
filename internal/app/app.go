@@ -33,15 +33,12 @@ func initUseCases(pg *postgres.Postgres, jwtManager *jwt.Manager) useCases {
 	}
 }
 
-func initServers(cfg *config.Config, uc useCases, jwtManager *jwt.Manager, l logger.Interface) servers {
+func initServers(cfg *config.Config, pg *postgres.Postgres, uc useCases, jwtManager *jwt.Manager, l logger.Interface) servers {
 	httpServer := httpserver.New(l,
 		httpserver.Port(cfg.HTTP.Port),
-		httpserver.ReadTimeout(cfg.HTTP.ReadTimeout),
-		httpserver.WriteTimeout(cfg.HTTP.WriteTimeout),
-		httpserver.ShutdownTimeout(cfg.HTTP.ShutdownTimeout),
 	)
 
-	restapi.NewRouter(httpServer.App, uc.user, jwtManager, l)
+	restapi.NewRouter(httpServer.App, uc.user, pg, jwtManager, cfg.Swagger.Enabled, l)
 
 	return servers{
 		http: httpServer,
@@ -79,7 +76,7 @@ func Run(cfg *config.Config) {
 	l := logger.New(cfg.Log.Level)
 
 	// Repository
-	pg, err := postgres.New(cfg.PG.URL, postgres.MaxPoolSize(cfg.PG.PoolMax), postgres.ConnAttempts(cfg.PG.ConnAttempts), postgres.ConnTimeout(cfg.PG.ConnTimeout), postgres.Timezone(cfg.PG.Timezone))
+	pg, err := postgres.New(cfg.PG.URL, postgres.MaxPoolSize(cfg.PG.PoolMax), postgres.Timezone(cfg.PG.Timezone))
 	if err != nil {
 		l.Fatal(fmt.Errorf("app - Run - postgres.New: %w", err))
 	}
@@ -89,7 +86,7 @@ func Run(cfg *config.Config) {
 	jwtManager := jwt.New(cfg.JWT.Secret, cfg.JWT.TokenExpiry)
 
 	uc := initUseCases(pg, jwtManager)
-	s := initServers(cfg, uc, jwtManager, l)
+	s := initServers(cfg, pg, uc, jwtManager, l)
 
 	s.startServers()
 

@@ -11,7 +11,7 @@ type (
 	// User
 	User interface {
 		Register(ctx context.Context, username, email, password string) (entity.User, error)
-		Login(ctx context.Context, email, password string) (string, error)
+		Login(ctx context.Context, email, password string) (entity.AuthToken, error)
 		GetUser(ctx context.Context, userID string) (entity.User, error)
 	}
 )

@@ -25,6 +25,11 @@ func New(secret string, duration time.Duration) *Manager {
 	}
 }
 
+// TokenExpiry returns the configured token lifetime.
+func (m *Manager) TokenExpiry() time.Duration {
+	return m.duration
+}
+
 // GenerateToken creates a new JWT token for the given user ID.
 func (m *Manager) GenerateToken(userID string) (string, error) {
 	now := time.Now().UTC()

@@ -10,11 +10,12 @@ import (
 type (
 	// Config
 	Config struct {
-		App  app
-		HTTP http
-		Log  log
-		PG   pg
-		JWT  jwt
+		App     app
+		HTTP    http
+		Log     log
+		PG      pg
+		JWT     jwt
+		Swagger swagger
 	}
 
 	// App
@@ -25,10 +26,7 @@ type (
 
 	// HTTP
 	http struct {
-		Port            string        `env:"HTTP_PORT"             envDefault:"8080"`
-		ReadTimeout     time.Duration `env:"HTTP_READ_TIMEOUT"     envDefault:"5s"`
-		WriteTimeout    time.Duration `env:"HTTP_WRITE_TIMEOUT"    envDefault:"10s"`
-		ShutdownTimeout time.Duration `env:"HTTP_SHUTDOWN_TIMEOUT" envDefault:"5s"`
+		Port string `env:"HTTP_PORT" envDefault:"8080"`
 	}
 
 	// Log
@@ -38,17 +36,20 @@ type (
 
 	// PG
 	pg struct {
-		URL          string        `env:"PG_URL,required"`
-		PoolMax      int           `env:"PG_POOL_MAX"      envDefault:"5"`
-		ConnAttempts int           `env:"PG_CONN_ATTEMPTS" envDefault:"10"`
-		ConnTimeout  time.Duration `env:"PG_CONN_TIMEOUT"  envDefault:"1s"`
-		Timezone     string        `env:"PG_TIMEZONE"      envDefault:"UTC"`
+		URL      string `env:"PG_URL,required"`
+		PoolMax  int    `env:"PG_POOL_MAX" envDefault:"5"`
+		Timezone string `env:"PG_TIMEZONE" envDefault:"UTC"`
 	}
 
 	// JWT
 	jwt struct {
 		Secret      string        `env:"JWT_SECRET,required"`
 		TokenExpiry time.Duration `env:"JWT_TOKEN_EXPIRY" envDefault:"24h"`
+	}
+
+	// Swagger
+	swagger struct {
+		Enabled bool `env:"SWAGGER_ENABLED" envDefault:"false"`
 	}
 )
 

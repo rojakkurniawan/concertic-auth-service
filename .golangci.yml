@@ -1,0 +1,27 @@
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - errorlint
+    - revive
+    - staticcheck
+  settings:
+    errorlint:
+      errorf: true
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+
+formatters:
+  enable:
+    - gci
+    - gofmt
+    - gofumpt
+    - goimports
+  settings:
+    gofumpt:
+      extra-rules: true
+  exclusions:
+    generated: lax

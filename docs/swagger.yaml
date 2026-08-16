@@ -3,6 +3,25 @@ components:
     v1.Error:
       properties:
         error:
+          $ref: '#/components/schemas/v1.ErrorContent'
+      type: object
+    v1.ErrorContent:
+      properties:
+        code:
+          type: string
+        details:
+          items:
+            $ref: '#/components/schemas/v1.ErrorDetail'
+          type: array
+          uniqueItems: false
+        message:
+          type: string
+      type: object
+    v1.ErrorDetail:
+      properties:
+        field:
+          type: string
+        message:
           type: string
       type: object
     v1.Login:
@@ -37,8 +56,17 @@ components:
       type: object
     v1.Token:
       properties:
-        token:
+        access_token:
           type: string
+        expires_in:
+          type: integer
+        token_type:
+          type: string
+      type: object
+    v1.TokenResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/v1.Token'
       type: object
     v1.User:
       properties:
@@ -52,6 +80,11 @@ components:
           type: string
         username:
           type: string
+      type: object
+    v1.UserResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/v1.User'
       type: object
   securitySchemes:
     BearerAuth:
@@ -84,7 +117,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/v1.Token'
+                $ref: '#/components/schemas/v1.TokenResponse'
           description: OK
         "400":
           content:
@@ -125,7 +158,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/v1.User'
+                $ref: '#/components/schemas/v1.UserResponse'
           description: Created
         "400":
           content:
@@ -157,7 +190,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/v1.User'
+                $ref: '#/components/schemas/v1.UserResponse'
           description: OK
         "401":
           content:

@@ -4,6 +4,35 @@
             "v1.Error": {
                 "properties": {
                     "error": {
+                        "$ref": "#/components/schemas/v1.ErrorContent"
+                    }
+                },
+                "type": "object"
+            },
+            "v1.ErrorContent": {
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "details": {
+                        "items": {
+                            "$ref": "#/components/schemas/v1.ErrorDetail"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "message": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "v1.ErrorDetail": {
+                "properties": {
+                    "field": {
+                        "type": "string"
+                    },
+                    "message": {
                         "type": "string"
                     }
                 },
@@ -52,8 +81,22 @@
             },
             "v1.Token": {
                 "properties": {
-                    "token": {
+                    "access_token": {
                         "type": "string"
+                    },
+                    "expires_in": {
+                        "type": "integer"
+                    },
+                    "token_type": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "v1.TokenResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/v1.Token"
                     }
                 },
                 "type": "object"
@@ -74,6 +117,14 @@
                     },
                     "username": {
                         "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "v1.UserResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/v1.User"
                     }
                 },
                 "type": "object"
@@ -118,7 +169,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/v1.Token"
+                                    "$ref": "#/components/schemas/v1.TokenResponse"
                                 }
                             }
                         },
@@ -183,7 +234,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/v1.User"
+                                    "$ref": "#/components/schemas/v1.UserResponse"
                                 }
                             }
                         },
@@ -235,7 +286,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/v1.User"
+                                    "$ref": "#/components/schemas/v1.UserResponse"
                                 }
                             }
                         },
