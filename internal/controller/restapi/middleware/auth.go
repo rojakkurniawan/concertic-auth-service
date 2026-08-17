@@ -11,37 +11,52 @@ import (
 
 const _bearerParts = 2
 
-// UserIDContextKey identifies the authenticated user ID stored in the Gin context.
-const UserIDContextKey = "userID"
+// IdentityContextKey identifies the authenticated identity stored in the Gin context.
+const IdentityContextKey = "authIdentity"
 
-// Auth creates middleware that validates a Bearer token and stores its user ID.
-func Auth(jwtManager *jwt.Manager) gin.HandlerFunc {
+// AccessTokenVerifier defines access-token validation behavior.
+type AccessTokenVerifier interface {
+	ParseIdentity(tokenString string) (jwt.Identity, error)
+}
+
+// Auth creates middleware that validates a Bearer token and stores its identity.
+func Auth(tokenVerifier AccessTokenVerifier) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		header := strings.TrimSpace(ctx.GetHeader("Authorization"))
 		if header == "" {
-			ctx.AbortWithStatusJSON(http.StatusUnauthorized,
-				response.NewError(response.CodeAuthorizationRequired, "authorization header is required"),
-			)
+			ctx.AbortWithStatusJSON(http.StatusUnauthorized, response.NewError(response.CodeAuthorizationRequired, "authorization header is required"))
 			return
 		}
 
 		parts := strings.Fields(header)
-		if len(parts) != _bearerParts || !strings.EqualFold(parts[0], "Bearer") {
-			ctx.AbortWithStatusJSON(http.StatusUnauthorized,
-				response.NewError(response.CodeInvalidAuthorizationHeader, "authorization header must use Bearer scheme"),
-			)
+		if len(parts) != _bearerParts ||
+			!strings.EqualFold(parts[0], "Bearer") {
+			ctx.AbortWithStatusJSON(http.StatusUnauthorized, response.NewError(response.CodeInvalidAuthorizationHeader, "authorization header must use Bearer scheme"))
 			return
 		}
 
-		userID, err := jwtManager.ParseToken(parts[1])
+		identity, err := tokenVerifier.ParseIdentity(parts[1])
 		if err != nil {
-			ctx.AbortWithStatusJSON(http.StatusUnauthorized,
-				response.NewError(response.CodeInvalidToken, "invalid or expired token"),
-			)
+			ctx.AbortWithStatusJSON(http.StatusUnauthorized, response.NewError(response.CodeInvalidToken, "invalid or expired token"))
 			return
 		}
 
-		ctx.Set(UserIDContextKey, userID)
+		ctx.Set(IdentityContextKey, identity)
 		ctx.Next()
 	}
+}
+
+// GetIdentity returns the authenticated identity stored in the Gin context.
+func GetIdentity(ctx *gin.Context) (jwt.Identity, bool) {
+	value, exists := ctx.Get(IdentityContextKey)
+	if !exists {
+		return jwt.Identity{}, false
+	}
+
+	identity, ok := value.(jwt.Identity)
+	if !ok || identity.UserID == "" || identity.Role == "" || identity.TokenID == "" {
+		return jwt.Identity{}, false
+	}
+
+	return identity, true
 }

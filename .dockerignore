@@ -17,6 +17,9 @@ coverage.out
 *.exe
 *.log
 
+keys/*.pem
+keys/*.pub
+
 Dockerfile
 docker-compose*.yml
 Makefile

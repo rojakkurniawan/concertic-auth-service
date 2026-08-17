@@ -16,6 +16,7 @@ type User struct {
 	ID        string    `json:"id"         examples:"550e8400-e29b-41d4-a716-446655440000"`
 	Username  string    `json:"username"   examples:"johndoe"`
 	Email     string    `json:"email"      examples:"john@example.com"`
+	Role      string    `json:"role"       examples:"user"`
 	CreatedAt time.Time `json:"created_at" examples:"2026-01-01T00:00:00Z"`
 	UpdatedAt time.Time `json:"updated_at" examples:"2026-01-01T00:00:00Z"`
 } // @name v1.User
@@ -27,6 +28,7 @@ func NewUserResponse(user entity.User) UserResponse {
 			ID:        user.ID,
 			Username:  user.Username,
 			Email:     user.Email,
+			Role:      string(user.Role),
 			CreatedAt: user.CreatedAt.UTC(),
 			UpdatedAt: user.UpdatedAt.UTC(),
 		},

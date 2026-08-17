@@ -50,6 +50,13 @@ services:
     environment:
       PG_URL: postgres://concertic:concertic@db:5432/concertic_auth?sslmode=disable
       PG_TIMEZONE: UTC
+      JWT_PRIVATE_KEY_PATH: /run/secrets/jwt-private.pem
+      JWT_PUBLIC_KEY_PATH: /run/secrets/jwt-public.pem
+    secrets:
+      - source: jwt_private_key
+        target: jwt-private.pem
+      - source: jwt_public_key
+        target: jwt-public.pem
     ports:
       - "8080:8080"
     depends_on:
@@ -72,3 +79,10 @@ services:
 
 volumes:
   postgres_data:
+
+secrets:
+  jwt_private_key:
+    file: ./keys/jwt-private.pem
+
+  jwt_public_key:
+    file: ./keys/jwt-public.pem

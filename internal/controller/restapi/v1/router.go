@@ -3,6 +3,7 @@ package v1
 import (
 	"github.com/gin-gonic/gin"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/controller/restapi/middleware"
+	"github.com/rojakkurniawan/concertic-auth-service/internal/entity"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/usecase"
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/jwt"
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/logger"
@@ -30,5 +31,10 @@ func NewRoutes(apiV1Group *gin.RouterGroup, u usecase.User, jwtManager *jwt.Mana
 	userGroup := protected.Group("/user")
 	{
 		userGroup.GET("/profile", r.profile)
+	}
+
+	adminGroup := protected.Group("/admin", middleware.RequireRoles(entity.RoleAdmin))
+	{
+		adminGroup.GET("/users/:userID", r.getUserByID)
 	}
 }

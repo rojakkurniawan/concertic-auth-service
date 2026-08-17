@@ -31,3 +31,6 @@ coverage.html
 # Operating system files
 .DS_Store
 Thumbs.db
+
+keys/*.pem
+keys/*.pub

@@ -22,19 +22,13 @@ import (
 // @Security    BearerAuth
 // @Router      /user/profile [get]
 func (r *V1) profile(ctx *gin.Context) {
-	value, exists := ctx.Get(middleware.UserIDContextKey)
+	identity, exists := middleware.GetIdentity(ctx)
 	if !exists {
 		errorResponse(ctx, http.StatusUnauthorized, response.CodeUnauthorized, "unauthorized")
 		return
 	}
 
-	userID, ok := value.(string)
-	if !ok || userID == "" {
-		errorResponse(ctx, http.StatusUnauthorized, response.CodeUnauthorized, "unauthorized")
-		return
-	}
-
-	user, err := r.u.GetUser(ctx.Request.Context(), userID)
+	user, err := r.u.GetUser(ctx.Request.Context(), identity.UserID)
 	if err != nil {
 		if errors.Is(err, entity.ErrUserNotFound) {
 			errorResponse(ctx, http.StatusNotFound, response.CodeUserNotFound, "user not found")

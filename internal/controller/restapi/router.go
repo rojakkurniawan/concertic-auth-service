@@ -23,16 +23,24 @@ import (
 //	@servers.description			Local development server
 //	@securityDefinitions.bearerauth	BearerAuth
 func NewRouter(app *gin.Engine, u usecase.User, healthChecker HealthChecker, jwtManager *jwt.Manager, swaggerEnabled bool, l logger.Interface) {
-	// Configure global middleware and fallback handlers.
+	app.Use(middleware.RequestID())
+
 	app.Use(ginlogger.SetLogger(
 		ginlogger.WithUTC(true),
 		ginlogger.WithWriter(os.Stdout),
 		ginlogger.WithSkipPath([]string{"/healthz", "/readyz"}),
 		ginlogger.WithMessage("HTTP request"),
+		ginlogger.WithContext(func(ctx *gin.Context, event *zerolog.Event) *zerolog.Event {
+			return event.Str(
+				"request_id",
+				middleware.GetRequestID(ctx),
+			)
+		}),
 		ginlogger.WithLogger(func(_ *gin.Context, l zerolog.Logger) zerolog.Logger {
 			return l.Output(os.Stdout)
 		}),
 	))
+
 	app.Use(middleware.Recovery(l))
 
 	app.HandleMethodNotAllowed = true

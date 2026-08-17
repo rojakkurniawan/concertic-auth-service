@@ -39,8 +39,12 @@ type (
 	}
 
 	jwt struct {
-		Secret      string        `env:"JWT_SECRET,required"`
-		TokenExpiry time.Duration `env:"JWT_TOKEN_EXPIRY" envDefault:"15m"`
+		PrivateKeyPath string        `env:"JWT_PRIVATE_KEY_PATH,required"`
+		PublicKeyPath  string        `env:"JWT_PUBLIC_KEY_PATH,required"`
+		KeyID          string        `env:"JWT_KEY_ID,required"`
+		Issuer         string        `env:"JWT_ISSUER,required"`
+		Audience       string        `env:"JWT_AUDIENCE,required"`
+		TokenExpiry    time.Duration `env:"JWT_TOKEN_EXPIRY" envDefault:"15m"`
 	}
 
 	refreshToken struct {

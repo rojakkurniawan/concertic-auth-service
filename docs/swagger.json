@@ -130,6 +130,9 @@
                     "id": {
                         "type": "string"
                     },
+                    "role": {
+                        "type": "string"
+                    },
                     "updated_at": {
                         "type": "string"
                     },

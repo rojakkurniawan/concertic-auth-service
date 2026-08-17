@@ -5,6 +5,7 @@ const (
 	CodeInvalidRequest             = "INVALID_REQUEST"
 	CodeValidationError            = "VALIDATION_ERROR"
 	CodeUnauthorized               = "UNAUTHORIZED"
+	CodeForbidden                  = "FORBIDDEN"
 	CodeInvalidCredentials         = "INVALID_CREDENTIALS"
 	CodeUserAlreadyExists          = "USER_ALREADY_EXISTS"
 	CodeUserNotFound               = "USER_NOT_FOUND"

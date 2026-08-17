@@ -53,6 +53,7 @@ func (uc *UseCase) Register(ctx context.Context, username, email, password strin
 		Username:     username,
 		Email:        email,
 		PasswordHash: string(hash),
+		Role:         entity.RoleUser,
 		CreatedAt:    now,
 		UpdatedAt:    now,
 	}
@@ -83,7 +84,7 @@ func (uc *UseCase) Login(ctx context.Context, email, password string) (entity.Au
 		return entity.AuthToken{}, entity.ErrInvalidCredentials
 	}
 
-	accessToken, err := uc.jwt.GenerateToken(user.ID)
+	accessToken, err := uc.jwt.GenerateToken(user.ID, string(user.Role))
 	if err != nil {
 		return entity.AuthToken{}, fmt.Errorf("user.UseCase.Login: uc.jwt.GenerateToken: %w", err)
 	}
@@ -147,7 +148,12 @@ func (uc *UseCase) Refresh(ctx context.Context, rawRefreshToken string) (entity.
 		return entity.AuthToken{}, fmt.Errorf("user.UseCase.Refresh: uc.refreshRepo.Rotate: %w", err)
 	}
 
-	accessToken, err := uc.jwt.GenerateToken(current.UserID)
+	user, err := uc.repo.GetByID(ctx, current.UserID)
+	if err != nil {
+		return entity.AuthToken{}, fmt.Errorf("user.UseCase.Refresh: uc.repo.GetByID: %w", err)
+	}
+
+	accessToken, err := uc.jwt.GenerateToken(user.ID, string(user.Role))
 	if err != nil {
 		return entity.AuthToken{}, fmt.Errorf("user.UseCase.Refresh: uc.jwt.GenerateToken: %w", err)
 	}

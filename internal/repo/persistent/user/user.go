@@ -25,16 +25,32 @@ func New(pg *postgres.Postgres) repo.UserRepo {
 
 // Store persists a new user and reports duplicate identity fields as ErrUserAlreadyExists.
 func (r *Repo) Store(ctx context.Context, user *entity.User) error {
-	sql, args, err := r.Builder.
+	query, args, err := r.Builder.
 		Insert("users").
-		Columns("id, username, email, password_hash, created_at, updated_at").
-		Values(user.ID, user.Username, user.Email, user.PasswordHash, user.CreatedAt, user.UpdatedAt).
+		Columns(
+			"id",
+			"username",
+			"email",
+			"password_hash",
+			"role",
+			"created_at",
+			"updated_at",
+		).
+		Values(
+			user.ID,
+			user.Username,
+			user.Email,
+			user.PasswordHash,
+			user.Role,
+			user.CreatedAt,
+			user.UpdatedAt,
+		).
 		ToSql()
 	if err != nil {
 		return fmt.Errorf("user.Repo.Store: r.Builder.Insert.ToSql: %w", err)
 	}
 
-	_, err = r.Pool.Exec(ctx, sql, args...)
+	_, err = r.Pool.Exec(ctx, query, args...)
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -58,8 +74,16 @@ func (r *Repo) GetByEmail(ctx context.Context, email string) (entity.User, error
 }
 
 func (r *Repo) getUser(ctx context.Context, column, value string) (entity.User, error) {
-	sql, args, err := r.Builder.
-		Select("id, username, email, password_hash, created_at, updated_at").
+	query, args, err := r.Builder.
+		Select(
+			"id",
+			"username",
+			"email",
+			"password_hash",
+			"role",
+			"created_at",
+			"updated_at",
+		).
 		From("users").
 		Where(sq.Eq{column: value}).
 		ToSql()
@@ -69,8 +93,15 @@ func (r *Repo) getUser(ctx context.Context, column, value string) (entity.User, 
 
 	var user entity.User
 
-	err = r.Pool.QueryRow(ctx, sql, args...).
-		Scan(&user.ID, &user.Username, &user.Email, &user.PasswordHash, &user.CreatedAt, &user.UpdatedAt)
+	err = r.Pool.QueryRow(ctx, query, args...).Scan(
+		&user.ID,
+		&user.Username,
+		&user.Email,
+		&user.PasswordHash,
+		&user.Role,
+		&user.CreatedAt,
+		&user.UpdatedAt,
+	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return entity.User{}, entity.ErrUserNotFound

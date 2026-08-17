@@ -82,6 +82,18 @@ func (s *servers) shutdownServers(l logger.Interface) {
 func Run(cfg *config.Config) {
 	l := logger.New(cfg.Log.Level)
 
+	jwtManager, err := jwt.New(
+		cfg.JWT.PrivateKeyPath,
+		cfg.JWT.PublicKeyPath,
+		cfg.JWT.KeyID,
+		cfg.JWT.Issuer,
+		cfg.JWT.Audience,
+		cfg.JWT.TokenExpiry,
+	)
+	if err != nil {
+		l.Fatal(fmt.Errorf("app.Run: jwt.New: %w", err))
+	}
+
 	pg, err := postgres.New(
 		cfg.PG.URL,
 		postgres.MaxPoolSize(cfg.PG.PoolMax),
@@ -91,8 +103,6 @@ func Run(cfg *config.Config) {
 		l.Fatal(fmt.Errorf("app.Run: postgres.New: %w", err))
 	}
 	defer pg.Close()
-
-	jwtManager := jwt.New(cfg.JWT.Secret, cfg.JWT.TokenExpiry)
 
 	uc := initUseCases(cfg, pg, jwtManager)
 	s := initServers(cfg, pg, uc, jwtManager, l)
