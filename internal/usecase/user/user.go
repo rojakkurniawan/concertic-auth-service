@@ -12,20 +12,27 @@ import (
 	"github.com/rojakkurniawan/concertic-auth-service/internal/repo"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/usecase"
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/jwt"
+	"github.com/rojakkurniawan/concertic-auth-service/pkg/token"
 	"golang.org/x/crypto/bcrypt"
 )
 
+const _bearerTokenType = "Bearer"
+
 // UseCase implements user registration, authentication, and retrieval operations.
 type UseCase struct {
-	repo repo.UserRepo
-	jwt  *jwt.Manager
+	repo               repo.UserRepo
+	refreshRepo        repo.RefreshTokenRepo
+	jwt                *jwt.Manager
+	refreshTokenExpiry time.Duration
 }
 
-// New creates a user use case with its repository and token manager dependencies.
-func New(r repo.UserRepo, j *jwt.Manager) usecase.User {
+// New creates a user use case with its repository and token dependencies.
+func New(r repo.UserRepo, refreshRepo repo.RefreshTokenRepo, jwtManager *jwt.Manager, refreshTokenExpiry time.Duration) usecase.User {
 	return &UseCase{
-		repo: r,
-		jwt:  j,
+		repo:               r,
+		refreshRepo:        refreshRepo,
+		jwt:                jwtManager,
+		refreshTokenExpiry: refreshTokenExpiry,
 	}
 }
 
@@ -58,7 +65,7 @@ func (uc *UseCase) Register(ctx context.Context, username, email, password strin
 	return user, nil
 }
 
-// Login validates user credentials and returns a new authentication token.
+// Login validates user credentials and creates a new token session.
 func (uc *UseCase) Login(ctx context.Context, email, password string) (entity.AuthToken, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 
@@ -76,16 +83,104 @@ func (uc *UseCase) Login(ctx context.Context, email, password string) (entity.Au
 		return entity.AuthToken{}, entity.ErrInvalidCredentials
 	}
 
-	token, err := uc.jwt.GenerateToken(user.ID)
+	accessToken, err := uc.jwt.GenerateToken(user.ID)
 	if err != nil {
 		return entity.AuthToken{}, fmt.Errorf("user.UseCase.Login: uc.jwt.GenerateToken: %w", err)
 	}
 
+	rawRefreshToken, err := token.Generate()
+	if err != nil {
+		return entity.AuthToken{}, fmt.Errorf("user.UseCase.Login: token.Generate: %w", err)
+	}
+
+	now := time.Now().UTC()
+	refreshExpiresAt := now.Add(uc.refreshTokenExpiry)
+
+	refreshToken := entity.RefreshToken{
+		ID:        uuid.New().String(),
+		FamilyID:  uuid.New().String(),
+		UserID:    user.ID,
+		TokenHash: token.Hash(rawRefreshToken),
+		ExpiresAt: refreshExpiresAt,
+		CreatedAt: now,
+	}
+
+	if err := uc.refreshRepo.Store(ctx, &refreshToken); err != nil {
+		return entity.AuthToken{}, fmt.Errorf("user.UseCase.Login: uc.refreshRepo.Store: %w", err)
+	}
+
 	return entity.AuthToken{
-		AccessToken: token,
-		TokenType:   "Bearer",
-		ExpiresIn:   int64(uc.jwt.TokenExpiry().Seconds()),
+		AccessToken:      accessToken,
+		RefreshToken:     rawRefreshToken,
+		TokenType:        _bearerTokenType,
+		ExpiresIn:        int64(uc.jwt.TokenExpiry().Seconds()),
+		RefreshExpiresIn: int64(uc.refreshTokenExpiry.Seconds()),
 	}, nil
+}
+
+// Refresh rotates a refresh token and creates a new access token.
+func (uc *UseCase) Refresh(ctx context.Context, rawRefreshToken string) (entity.AuthToken, error) {
+	if rawRefreshToken == "" {
+		return entity.AuthToken{}, entity.ErrInvalidRefreshToken
+	}
+
+	replacementToken, err := token.Generate()
+	if err != nil {
+		return entity.AuthToken{}, fmt.Errorf("user.UseCase.Refresh: token.Generate: %w", err)
+	}
+
+	now := time.Now().UTC()
+
+	current, err := uc.refreshRepo.Rotate(
+		ctx,
+		token.Hash(rawRefreshToken),
+		uuid.New().String(),
+		token.Hash(replacementToken),
+		now,
+	)
+	if err != nil {
+		if errors.Is(err, entity.ErrInvalidRefreshToken) ||
+			errors.Is(err, entity.ErrRefreshTokenReused) {
+			return entity.AuthToken{}, entity.ErrInvalidRefreshToken
+		}
+
+		return entity.AuthToken{}, fmt.Errorf("user.UseCase.Refresh: uc.refreshRepo.Rotate: %w", err)
+	}
+
+	accessToken, err := uc.jwt.GenerateToken(current.UserID)
+	if err != nil {
+		return entity.AuthToken{}, fmt.Errorf("user.UseCase.Refresh: uc.jwt.GenerateToken: %w", err)
+	}
+
+	return entity.AuthToken{
+		AccessToken:      accessToken,
+		RefreshToken:     replacementToken,
+		TokenType:        _bearerTokenType,
+		ExpiresIn:        int64(uc.jwt.TokenExpiry().Seconds()),
+		RefreshExpiresIn: int64(current.ExpiresAt.Sub(now).Seconds()),
+	}, nil
+}
+
+// Logout revokes the session family associated with a refresh token.
+func (uc *UseCase) Logout(ctx context.Context, rawRefreshToken string) error {
+	if rawRefreshToken == "" {
+		return entity.ErrInvalidRefreshToken
+	}
+
+	err := uc.refreshRepo.RevokeFamily(
+		ctx,
+		token.Hash(rawRefreshToken),
+		time.Now().UTC(),
+	)
+	if err != nil {
+		if errors.Is(err, entity.ErrInvalidRefreshToken) {
+			return entity.ErrInvalidRefreshToken
+		}
+
+		return fmt.Errorf("user.UseCase.Logout: uc.refreshRepo.RevokeFamily: %w", err)
+	}
+
+	return nil
 }
 
 // GetUser returns a user by ID.

@@ -45,7 +45,7 @@ func (r *V1) register(ctx *gin.Context) {
 }
 
 // @Summary     Login
-// @Description Authenticate user and get JWT token
+// @Description Authenticate a user and create a new token session
 // @ID          login
 // @Tags        Auth
 // @Produce     json
@@ -63,7 +63,7 @@ func (r *V1) login(ctx *gin.Context) {
 		return
 	}
 
-	token, err := r.u.Login(ctx.Request.Context(), body.Email, body.Password)
+	authToken, err := r.u.Login(ctx.Request.Context(), body.Email, body.Password)
 	if err != nil {
 		if errors.Is(err, entity.ErrInvalidCredentials) {
 			errorResponse(ctx, http.StatusUnauthorized, response.CodeInvalidCredentials, "invalid credentials")
@@ -75,5 +75,73 @@ func (r *V1) login(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(http.StatusOK, response.NewTokenResponse(token))
+	ctx.JSON(http.StatusOK, response.NewTokenResponse(authToken))
+}
+
+// @Summary     Refresh token
+// @Description Rotate a refresh token and issue a new token pair
+// @ID          refresh
+// @Tags        Auth
+// @Produce     json
+// @Param       request body     request.RefreshToken true "Refresh token"
+// @Success     200     {object} response.TokenResponse
+// @Failure     400     {object} response.Error
+// @Failure     401     {object} response.Error
+// @Failure     500     {object} response.Error
+// @Router      /auth/refresh [post]
+func (r *V1) refresh(ctx *gin.Context) {
+	var body request.RefreshToken
+
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		validationErrorResponse(ctx, body, err)
+		return
+	}
+
+	authToken, err := r.u.Refresh(ctx.Request.Context(), body.RefreshToken)
+	if err != nil {
+		if errors.Is(err, entity.ErrInvalidRefreshToken) {
+			errorResponse(ctx, http.StatusUnauthorized, response.CodeInvalidRefreshToken, "invalid or expired refresh token")
+			return
+		}
+
+		r.l.Error(err, "v1.V1.refresh: r.u.Refresh")
+		errorResponse(ctx, http.StatusInternalServerError, response.CodeInternalError, "internal server error")
+		return
+	}
+
+	ctx.JSON(http.StatusOK, response.NewTokenResponse(authToken))
+}
+
+// @Summary     Logout
+// @Description Revoke the refresh token session
+// @ID          logout
+// @Tags        Auth
+// @Produce     json
+// @Param       request body request.RefreshToken true "Refresh token"
+// @Success     204
+// @Failure     400 {object} response.Error
+// @Failure     401 {object} response.Error
+// @Failure     500 {object} response.Error
+// @Router      /auth/logout [post]
+func (r *V1) logout(ctx *gin.Context) {
+	var body request.RefreshToken
+
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		validationErrorResponse(ctx, body, err)
+		return
+	}
+
+	err := r.u.Logout(ctx.Request.Context(), body.RefreshToken)
+	if err != nil {
+		if errors.Is(err, entity.ErrInvalidRefreshToken) {
+			errorResponse(ctx, http.StatusUnauthorized, response.CodeInvalidRefreshToken, "invalid or expired refresh token")
+			return
+		}
+
+		r.l.Error(err, "v1.V1.logout: r.u.Logout")
+		errorResponse(ctx, http.StatusInternalServerError, response.CodeInternalError, "internal server error")
+		return
+	}
+
+	ctx.Status(http.StatusNoContent)
 }

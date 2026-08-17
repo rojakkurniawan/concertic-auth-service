@@ -12,6 +12,7 @@ const (
 	CodeAuthorizationRequired      = "AUTHORIZATION_REQUIRED"
 	CodeInvalidAuthorizationHeader = "INVALID_AUTHORIZATION_HEADER"
 	CodeInvalidToken               = "INVALID_TOKEN"
+	CodeInvalidRefreshToken        = "INVALID_REFRESH_TOKEN"
 	CodeRouteNotFound              = "ROUTE_NOT_FOUND"
 	CodeMethodNotAllowed           = "METHOD_NOT_ALLOWED"
 )

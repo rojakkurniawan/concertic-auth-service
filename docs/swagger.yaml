@@ -36,6 +36,14 @@ components:
       - email
       - password
       type: object
+    v1.RefreshToken:
+      properties:
+        refresh_token:
+          maxLength: 512
+          type: string
+      required:
+      - refresh_token
+      type: object
     v1.Register:
       properties:
         email:
@@ -60,6 +68,10 @@ components:
           type: string
         expires_in:
           type: integer
+        refresh_expires_in:
+          type: integer
+        refresh_token:
+          type: string
         token_type:
           type: string
       type: object
@@ -101,7 +113,7 @@ openapi: 3.1.0
 paths:
   /auth/login:
     post:
-      description: Authenticate user and get JWT token
+      description: Authenticate a user and create a new token session
       operationId: login
       requestBody:
         content:
@@ -138,6 +150,84 @@ paths:
                 $ref: '#/components/schemas/v1.Error'
           description: Internal Server Error
       summary: Login
+      tags:
+      - Auth
+  /auth/logout:
+    post:
+      description: Revoke the refresh token session
+      operationId: logout
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/v1.RefreshToken'
+              description: Refresh token
+              summary: request
+        description: Refresh token
+        required: true
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Internal Server Error
+      summary: Logout
+      tags:
+      - Auth
+  /auth/refresh:
+    post:
+      description: Rotate a refresh token and issue a new token pair
+      operationId: refresh
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/v1.RefreshToken'
+              description: Refresh token
+              summary: request
+        description: Refresh token
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.TokenResponse'
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Internal Server Error
+      summary: Refresh token
       tags:
       - Auth
   /auth/register:

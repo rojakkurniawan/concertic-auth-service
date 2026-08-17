@@ -20,6 +20,8 @@ func NewRoutes(apiV1Group *gin.RouterGroup, u usecase.User, jwtManager *jwt.Mana
 	{
 		authGroup.POST("/register", r.register)
 		authGroup.POST("/login", r.login)
+		authGroup.POST("/refresh", r.refresh)
+		authGroup.POST("/logout", r.logout)
 	}
 
 	// Register routes that require authentication.

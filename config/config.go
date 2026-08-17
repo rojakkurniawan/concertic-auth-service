@@ -10,12 +10,13 @@ import (
 type (
 	// Config contains the application's runtime configuration.
 	Config struct {
-		App     app
-		HTTP    http
-		Log     log
-		PG      pg
-		JWT     jwt
-		Swagger swagger
+		App          app
+		HTTP         http
+		Log          log
+		PG           pg
+		JWT          jwt
+		RefreshToken refreshToken
+		Swagger      swagger
 	}
 
 	app struct {
@@ -39,7 +40,11 @@ type (
 
 	jwt struct {
 		Secret      string        `env:"JWT_SECRET,required"`
-		TokenExpiry time.Duration `env:"JWT_TOKEN_EXPIRY" envDefault:"24h"`
+		TokenExpiry time.Duration `env:"JWT_TOKEN_EXPIRY" envDefault:"15m"`
+	}
+
+	refreshToken struct {
+		Expiry time.Duration `env:"REFRESH_TOKEN_EXPIRY" envDefault:"168h"`
 	}
 
 	swagger struct {

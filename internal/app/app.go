@@ -8,6 +8,7 @@ import (
 
 	"github.com/rojakkurniawan/concertic-auth-service/config"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/controller/restapi"
+	persistRefreshTokenRepo "github.com/rojakkurniawan/concertic-auth-service/internal/repo/persistent/refreshtoken"
 	persistUserRepo "github.com/rojakkurniawan/concertic-auth-service/internal/repo/persistent/user"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/usecase"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/usecase/user"
@@ -25,11 +26,17 @@ type servers struct {
 	http *httpserver.Server
 }
 
-func initUseCases(pg *postgres.Postgres, jwtManager *jwt.Manager) useCases {
+func initUseCases(cfg *config.Config, pg *postgres.Postgres, jwtManager *jwt.Manager) useCases {
 	userRepo := persistUserRepo.New(pg)
+	refreshTokenRepo := persistRefreshTokenRepo.New(pg)
 
 	return useCases{
-		user: user.New(userRepo, jwtManager),
+		user: user.New(
+			userRepo,
+			refreshTokenRepo,
+			jwtManager,
+			cfg.RefreshToken.Expiry,
+		),
 	}
 }
 
@@ -75,7 +82,11 @@ func (s *servers) shutdownServers(l logger.Interface) {
 func Run(cfg *config.Config) {
 	l := logger.New(cfg.Log.Level)
 
-	pg, err := postgres.New(cfg.PG.URL, postgres.MaxPoolSize(cfg.PG.PoolMax), postgres.Timezone(cfg.PG.Timezone))
+	pg, err := postgres.New(
+		cfg.PG.URL,
+		postgres.MaxPoolSize(cfg.PG.PoolMax),
+		postgres.Timezone(cfg.PG.Timezone),
+	)
 	if err != nil {
 		l.Fatal(fmt.Errorf("app.Run: postgres.New: %w", err))
 	}
@@ -83,7 +94,7 @@ func Run(cfg *config.Config) {
 
 	jwtManager := jwt.New(cfg.JWT.Secret, cfg.JWT.TokenExpiry)
 
-	uc := initUseCases(pg, jwtManager)
+	uc := initUseCases(cfg, pg, jwtManager)
 	s := initServers(cfg, pg, uc, jwtManager, l)
 
 	s.startServers()
