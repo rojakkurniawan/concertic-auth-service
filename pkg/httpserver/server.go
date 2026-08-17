@@ -18,12 +18,14 @@ const (
 	_defaultShutdownTimeout = 3 * time.Second
 )
 
-// Server
+// Server manages the lifecycle of a Gin HTTP server.
 type Server struct {
 	ctx context.Context
 	eg  *errgroup.Group
 
-	App    *gin.Engine
+	// App is the Gin engine used to register routes and middleware.
+	App *gin.Engine
+
 	server *http.Server
 	notify chan error
 
@@ -35,7 +37,7 @@ type Server struct {
 	logger logger.Interface
 }
 
-// New
+// New creates an HTTP server using the provided logger and options.
 func New(l logger.Interface, opts ...Option) *Server {
 	group, ctx := errgroup.WithContext(context.Background())
 	group.SetLimit(1)
@@ -53,7 +55,6 @@ func New(l logger.Interface, opts ...Option) *Server {
 		logger:          l,
 	}
 
-	// Custom options
 	for _, opt := range opts {
 		opt(s)
 	}
@@ -72,7 +73,7 @@ func New(l logger.Interface, opts ...Option) *Server {
 	return s
 }
 
-// Start
+// Start starts the HTTP server asynchronously.
 func (s *Server) Start() {
 	s.eg.Go(func() error {
 		err := s.server.ListenAndServe()
@@ -87,15 +88,15 @@ func (s *Server) Start() {
 		return nil
 	})
 
-	s.logger.Info("restapi server - Server - Started")
+	s.logger.Info("httpserver.Server.Start: server started")
 }
 
-// Notify
+// Notify returns a channel that reports HTTP server errors.
 func (s *Server) Notify() <-chan error {
 	return s.notify
 }
 
-// Shutdown
+// Shutdown gracefully stops the HTTP server and waits for it to finish.
 func (s *Server) Shutdown() error {
 	var shutdownErrors []error
 
@@ -109,7 +110,7 @@ func (s *Server) Shutdown() error {
 	if err != nil && !errors.Is(err, context.Canceled) {
 		s.logger.Error(
 			err,
-			"restapi server - Server - Shutdown - s.server.Shutdown",
+			"httpserver.Server.Shutdown: s.server.Shutdown",
 		)
 
 		shutdownErrors = append(shutdownErrors, err)
@@ -119,13 +120,13 @@ func (s *Server) Shutdown() error {
 	if err != nil && !errors.Is(err, context.Canceled) {
 		s.logger.Error(
 			err,
-			"restapi server - Server - Shutdown - s.eg.Wait",
+			"httpserver.Server.Shutdown: s.eg.Wait",
 		)
 
 		shutdownErrors = append(shutdownErrors, err)
 	}
 
-	s.logger.Info("restapi server - Server - Shutdown")
+	s.logger.Info("httpserver.Server.Shutdown: server stopped")
 
 	return errors.Join(shutdownErrors...)
 }

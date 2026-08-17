@@ -1,5 +1,6 @@
 package response
 
+// Error codes identify API failures in a machine-readable format.
 const (
 	CodeInvalidRequest             = "INVALID_REQUEST"
 	CodeValidationError            = "VALIDATION_ERROR"
@@ -15,25 +16,25 @@ const (
 	CodeMethodNotAllowed           = "METHOD_NOT_ALLOWED"
 )
 
-// Error
+// Error represents the standard API error envelope.
 type Error struct {
 	Error ErrorContent `json:"error"`
 } // @name v1.Error
 
-// ErrorContent
+// ErrorContent contains the code, message, and optional validation details.
 type ErrorContent struct {
 	Code    string        `json:"code"              examples:"INVALID_REQUEST"`
 	Message string        `json:"message"           examples:"invalid request body"`
 	Details []ErrorDetail `json:"details,omitempty"`
 } // @name v1.ErrorContent
 
-// ErrorDetail
+// ErrorDetail describes a validation failure for a request field.
 type ErrorDetail struct {
 	Field   string `json:"field"   examples:"email"`
 	Message string `json:"message" examples:"email must be a valid email address"`
 } // @name v1.ErrorDetail
 
-// NewError
+// NewError creates an API error response without validation details.
 func NewError(code, message string) Error {
 	return Error{
 		Error: ErrorContent{
@@ -43,7 +44,7 @@ func NewError(code, message string) Error {
 	}
 }
 
-// NewErrorWithDetails
+// NewErrorWithDetails creates an API error response with validation details.
 func NewErrorWithDetails(code, message string, details []ErrorDetail) Error {
 	return Error{
 		Error: ErrorContent{

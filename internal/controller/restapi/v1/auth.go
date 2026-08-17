@@ -36,7 +36,7 @@ func (r *V1) register(ctx *gin.Context) {
 			return
 		}
 
-		r.l.Error(err, "restapi - v1 - register")
+		r.l.Error(err, "v1.V1.register: r.u.Register")
 		errorResponse(ctx, http.StatusInternalServerError, response.CodeInternalError, "internal server error")
 		return
 	}
@@ -70,7 +70,7 @@ func (r *V1) login(ctx *gin.Context) {
 			return
 		}
 
-		r.l.Error(err, "restapi - v1 - login")
+		r.l.Error(err, "v1.V1.login: r.u.Login")
 		errorResponse(ctx, http.StatusInternalServerError, response.CodeInternalError, "internal server error")
 		return
 	}

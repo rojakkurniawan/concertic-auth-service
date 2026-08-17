@@ -8,21 +8,21 @@ import (
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/logger"
 )
 
-// NewRoutes
+// NewRoutes registers public and protected version 1 API routes.
 func NewRoutes(apiV1Group *gin.RouterGroup, u usecase.User, jwtManager *jwt.Manager, l logger.Interface) {
 	r := &V1{
 		u: u,
 		l: l,
 	}
 
-	// Public routes
+	// Register public authentication routes.
 	authGroup := apiV1Group.Group("/auth")
 	{
 		authGroup.POST("/register", r.register)
 		authGroup.POST("/login", r.login)
 	}
 
-	// Protected routes
+	// Register routes that require authentication.
 	protected := apiV1Group.Group("", middleware.Auth(jwtManager))
 
 	userGroup := protected.Group("/user")

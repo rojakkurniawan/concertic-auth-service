@@ -7,23 +7,32 @@ import (
 	"github.com/rs/zerolog"
 )
 
-// Interface
+// Interface defines the logging operations used by the application.
 type Interface interface {
+	// Debug writes a debug-level log entry.
 	Debug(message any, args ...any)
+
+	// Info writes an info-level log entry.
 	Info(message string, args ...any)
+
+	// Warn writes a warning-level log entry.
 	Warn(message string, args ...any)
+
+	// Error writes an error-level log entry.
 	Error(message any, args ...any)
+
+	// Fatal writes a fatal-level log entry and terminates the process.
 	Fatal(message any, args ...any)
 }
 
-// Logger
+// Logger implements Interface using zerolog.
 type Logger struct {
 	logger *zerolog.Logger
 }
 
 var _ Interface = (*Logger)(nil)
 
-// New
+// New creates a Logger configured with the given log level.
 func New(level string) *Logger {
 	var l zerolog.Level
 
@@ -55,27 +64,27 @@ func New(level string) *Logger {
 	}
 }
 
-// Debug
+// Debug writes a debug-level log entry.
 func (l *Logger) Debug(message any, args ...any) {
 	l.msg(zerolog.DebugLevel, message, args...)
 }
 
-// Info
+// Info writes an info-level log entry.
 func (l *Logger) Info(message string, args ...any) {
 	l.log(zerolog.InfoLevel, message, args...)
 }
 
-// Warn
+// Warn writes a warning-level log entry.
 func (l *Logger) Warn(message string, args ...any) {
 	l.log(zerolog.WarnLevel, message, args...)
 }
 
-// Error
+// Error writes an error-level log entry.
 func (l *Logger) Error(message any, args ...any) {
 	l.msg(zerolog.ErrorLevel, message, args...)
 }
 
-// Fatal
+// Fatal writes a fatal-level log entry and terminates the process.
 func (l *Logger) Fatal(message any, args ...any) {
 	l.msg(zerolog.FatalLevel, message, args...)
 

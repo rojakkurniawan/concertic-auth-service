@@ -10,7 +10,7 @@ import (
 
 const _readinessTimeout = time.Second
 
-// HealthChecker
+// HealthChecker verifies whether a required service dependency is available.
 type HealthChecker interface {
 	Ping(context.Context) error
 }

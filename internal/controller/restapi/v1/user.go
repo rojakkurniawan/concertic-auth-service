@@ -41,7 +41,7 @@ func (r *V1) profile(ctx *gin.Context) {
 			return
 		}
 
-		r.l.Error(err, "restapi - v1 - profile")
+		r.l.Error(err, "v1.V1.profile: r.u.GetUser")
 		errorResponse(ctx, http.StatusInternalServerError, response.CodeInternalError, "internal server error")
 		return
 	}

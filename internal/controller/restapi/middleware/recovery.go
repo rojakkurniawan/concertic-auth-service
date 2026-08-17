@@ -21,7 +21,7 @@ func logPanic(l logger.Interface) gin.RecoveryFunc {
 			debug.Stack(),
 		)
 
-		l.Error(err, "restapi - middleware - recovery")
+		l.Error(err, "middleware.logPanic: panic recovered")
 
 		ctx.AbortWithStatusJSON(http.StatusInternalServerError,
 			response.NewError(response.CodeInternalError, "internal server error"),
@@ -29,7 +29,7 @@ func logPanic(l logger.Interface) gin.RecoveryFunc {
 	}
 }
 
-// Recovery
+// Recovery creates middleware that logs panics and returns a structured API error.
 func Recovery(l logger.Interface) gin.HandlerFunc {
 	return gin.CustomRecoveryWithWriter(io.Discard, logPanic(l))
 }

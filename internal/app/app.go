@@ -56,10 +56,10 @@ func (s *servers) waitForShutdown(l logger.Interface) {
 
 	select {
 	case sig := <-interrupt:
-		l.Info("app - Run - signal: %s", sig.String())
+		l.Info("app.servers.waitForShutdown: received signal: %s", sig.String())
 
 	case err := <-s.http.Notify():
-		l.Error(fmt.Errorf("app - Run - httpServer.Notify: %w", err))
+		l.Error(fmt.Errorf("app.servers.waitForShutdown: s.http.Notify: %w", err))
 	}
 
 	s.shutdownServers(l)
@@ -67,22 +67,20 @@ func (s *servers) waitForShutdown(l logger.Interface) {
 
 func (s *servers) shutdownServers(l logger.Interface) {
 	if err := s.http.Shutdown(); err != nil {
-		l.Error(fmt.Errorf("app - Run - httpServer.Shutdown: %w", err))
+		l.Error(fmt.Errorf("app.servers.shutdownServers: s.http.Shutdown: %w", err))
 	}
 }
 
-// Run creates objects via constructors.
+// Run initializes application dependencies and manages the server lifecycle.
 func Run(cfg *config.Config) {
 	l := logger.New(cfg.Log.Level)
 
-	// Repository
 	pg, err := postgres.New(cfg.PG.URL, postgres.MaxPoolSize(cfg.PG.PoolMax), postgres.Timezone(cfg.PG.Timezone))
 	if err != nil {
-		l.Fatal(fmt.Errorf("app - Run - postgres.New: %w", err))
+		l.Fatal(fmt.Errorf("app.Run: postgres.New: %w", err))
 	}
 	defer pg.Close()
 
-	// JWT
 	jwtManager := jwt.New(cfg.JWT.Secret, cfg.JWT.TokenExpiry)
 
 	uc := initUseCases(pg, jwtManager)
@@ -90,7 +88,7 @@ func Run(cfg *config.Config) {
 
 	s.startServers()
 
-	l.Info("%s version %s started", cfg.App.Name, cfg.App.Version)
+	l.Info("app.Run: %s version %s started", cfg.App.Name, cfg.App.Version)
 
 	s.waitForShutdown(l)
 }

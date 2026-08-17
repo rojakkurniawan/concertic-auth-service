@@ -13,8 +13,8 @@ import (
 	"github.com/rs/zerolog"
 )
 
-// NewRouter
-// Swagger spec:
+// NewRouter configures middleware, operational endpoints, and API routes.
+// Swagger specification metadata:
 //
 //	@title							Concertic Auth Service API
 //	@version						1.0
@@ -23,7 +23,7 @@ import (
 //	@servers.description			Local development server
 //	@securityDefinitions.bearerauth	BearerAuth
 func NewRouter(app *gin.Engine, u usecase.User, healthChecker HealthChecker, jwtManager *jwt.Manager, swaggerEnabled bool, l logger.Interface) {
-	// Options
+	// Configure global middleware and fallback handlers.
 	app.Use(ginlogger.SetLogger(
 		ginlogger.WithUTC(true),
 		ginlogger.WithWriter(os.Stdout),
@@ -39,17 +39,17 @@ func NewRouter(app *gin.Engine, u usecase.User, healthChecker HealthChecker, jwt
 	app.NoRoute(routeNotFound)
 	app.NoMethod(methodNotAllowed)
 
-	// K8s probes
+	// Register Kubernetes health probes.
 	app.GET("/healthz", liveness)
 	app.GET("/readyz", readiness(healthChecker))
 
-	// OpenAPI
+	// Serve the OpenAPI specification when documentation is enabled.
 	if swaggerEnabled {
 		app.StaticFile("/openapi.json", "./docs/swagger.json")
 		app.StaticFile("/openapi.yaml", "./docs/swagger.yaml")
 	}
 
-	// Routers
+	// Register versioned API routes.
 	apiV1Group := app.Group("/v1")
 	{
 		v1.NewRoutes(apiV1Group, u, jwtManager, l)

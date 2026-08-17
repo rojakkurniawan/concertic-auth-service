@@ -13,17 +13,17 @@ import (
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/postgres"
 )
 
-// Repo
+// Repo implements user persistence using PostgreSQL.
 type Repo struct {
 	*postgres.Postgres
 }
 
-// New
+// New creates a user repository backed by a PostgreSQL connection pool.
 func New(pg *postgres.Postgres) repo.UserRepo {
 	return &Repo{pg}
 }
 
-// Store
+// Store persists a new user and reports duplicate identity fields as ErrUserAlreadyExists.
 func (r *Repo) Store(ctx context.Context, user *entity.User) error {
 	sql, args, err := r.Builder.
 		Insert("users").
@@ -31,7 +31,7 @@ func (r *Repo) Store(ctx context.Context, user *entity.User) error {
 		Values(user.ID, user.Username, user.Email, user.PasswordHash, user.CreatedAt, user.UpdatedAt).
 		ToSql()
 	if err != nil {
-		return fmt.Errorf("UserRepo - Store - r.Builder: %w", err)
+		return fmt.Errorf("user.Repo.Store: r.Builder.Insert.ToSql: %w", err)
 	}
 
 	_, err = r.Pool.Exec(ctx, sql, args...)
@@ -41,18 +41,18 @@ func (r *Repo) Store(ctx context.Context, user *entity.User) error {
 			return entity.ErrUserAlreadyExists
 		}
 
-		return fmt.Errorf("UserRepo - Store - r.Pool.Exec: %w", err)
+		return fmt.Errorf("user.Repo.Store: r.Pool.Exec: %w", err)
 	}
 
 	return nil
 }
 
-// GetByID
+// GetByID returns a user matching the provided ID.
 func (r *Repo) GetByID(ctx context.Context, id string) (entity.User, error) {
 	return r.getUser(ctx, "id", id)
 }
 
-// GetByEmail
+// GetByEmail returns a user matching the provided email address.
 func (r *Repo) GetByEmail(ctx context.Context, email string) (entity.User, error) {
 	return r.getUser(ctx, "email", email)
 }
@@ -64,7 +64,7 @@ func (r *Repo) getUser(ctx context.Context, column, value string) (entity.User, 
 		Where(sq.Eq{column: value}).
 		ToSql()
 	if err != nil {
-		return entity.User{}, fmt.Errorf("UserRepo - getUser - r.Builder: %w", err)
+		return entity.User{}, fmt.Errorf("user.Repo.getUser: r.Builder.Select.ToSql: %w", err)
 	}
 
 	var user entity.User
@@ -76,7 +76,7 @@ func (r *Repo) getUser(ctx context.Context, column, value string) (entity.User, 
 			return entity.User{}, entity.ErrUserNotFound
 		}
 
-		return entity.User{}, fmt.Errorf("UserRepo - getUser - r.Pool.QueryRow: %w", err)
+		return entity.User{}, fmt.Errorf("user.Repo.getUser: r.Pool.QueryRow.Scan: %w", err)
 	}
 
 	return user, nil

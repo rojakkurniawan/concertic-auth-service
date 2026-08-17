@@ -1,4 +1,4 @@
-// Package usecase implements application business logic. Each logic group in own file.
+// Package usecase defines contracts for application business logic.
 package usecase
 
 import (
@@ -8,7 +8,7 @@ import (
 )
 
 type (
-	// User
+	// User defines business operations for registration, authentication, and user retrieval.
 	User interface {
 		Register(ctx context.Context, username, email, password string) (entity.User, error)
 		Login(ctx context.Context, email, password string) (entity.AuthToken, error)

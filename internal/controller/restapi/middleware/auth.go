@@ -11,10 +11,10 @@ import (
 
 const _bearerParts = 2
 
-// UserIDContextKey
+// UserIDContextKey identifies the authenticated user ID stored in the Gin context.
 const UserIDContextKey = "userID"
 
-// Auth returns a JWT authentication middleware for Gin.
+// Auth creates middleware that validates a Bearer token and stores its user ID.
 func Auth(jwtManager *jwt.Manager) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		header := strings.TrimSpace(ctx.GetHeader("Authorization"))

@@ -8,16 +8,16 @@ import (
 	jwtlib "github.com/golang-jwt/jwt/v5"
 )
 
-// ErrUnexpectedSigningMethod is returned when the JWT signing method is not expected.
+// ErrUnexpectedSigningMethod is returned when a token uses an unsupported signing method.
 var ErrUnexpectedSigningMethod = errors.New("unexpected signing method")
 
-// Manager handles JWT token generation and parsing.
+// Manager generates and validates JWT access tokens.
 type Manager struct {
 	secret   string
 	duration time.Duration
 }
 
-// New -.
+// New creates a Manager with the given signing secret and token lifetime.
 func New(secret string, duration time.Duration) *Manager {
 	return &Manager{
 		secret:   secret,
@@ -30,7 +30,7 @@ func (m *Manager) TokenExpiry() time.Duration {
 	return m.duration
 }
 
-// GenerateToken creates a new JWT token for the given user ID.
+// GenerateToken creates a signed JWT for the given user ID.
 func (m *Manager) GenerateToken(userID string) (string, error) {
 	now := time.Now().UTC()
 
@@ -42,13 +42,13 @@ func (m *Manager) GenerateToken(userID string) (string, error) {
 
 	tokenString, err := token.SignedString([]byte(m.secret))
 	if err != nil {
-		return "", fmt.Errorf("jwt - GenerateToken - token.SignedString: %w", err)
+		return "", fmt.Errorf("jwt.Manager.GenerateToken: token.SignedString: %w", err)
 	}
 
 	return tokenString, nil
 }
 
-// ParseToken validates a JWT token and returns the user ID.
+// ParseToken validates a JWT and returns its subject user ID.
 func (m *Manager) ParseToken(tokenString string) (string, error) {
 	token, err := jwtlib.Parse(tokenString, func(token *jwtlib.Token) (any, error) {
 		if token.Method.Alg() != jwtlib.SigningMethodHS256.Alg() {
@@ -58,20 +58,20 @@ func (m *Manager) ParseToken(tokenString string) (string, error) {
 		return []byte(m.secret), nil
 	}, jwtlib.WithValidMethods([]string{jwtlib.SigningMethodHS256.Alg()}))
 	if err != nil {
-		return "", fmt.Errorf("jwt - ParseToken - jwtlib.Parse: %w", err)
+		return "", fmt.Errorf("jwt.Manager.ParseToken: jwtlib.Parse: %w", err)
 	}
 
 	if !token.Valid {
-		return "", fmt.Errorf("jwt - ParseToken: token is invalid")
+		return "", fmt.Errorf("jwt.Manager.ParseToken: token is invalid")
 	}
 
 	sub, err := token.Claims.GetSubject()
 	if err != nil {
-		return "", fmt.Errorf("jwt - ParseToken - GetSubject: %w", err)
+		return "", fmt.Errorf("jwt.Manager.ParseToken: token.Claims.GetSubject: %w", err)
 	}
 
 	if sub == "" {
-		return "", fmt.Errorf("jwt - ParseToken: subject is empty")
+		return "", fmt.Errorf("jwt.Manager.ParseToken: subject is empty")
 	}
 
 	return sub, nil

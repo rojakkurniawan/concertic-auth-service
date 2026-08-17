@@ -1,4 +1,4 @@
-// Package postgres implements postgres connection.
+// Package postgres provides PostgreSQL connection pool management.
 package postgres
 
 import (
@@ -21,18 +21,21 @@ const (
 	_defaultTimezone     = "UTC"
 )
 
-// Postgres
+// Postgres manages a PostgreSQL connection pool and SQL query builder.
 type Postgres struct {
 	maxPoolSize  int
 	connAttempts int
 	connTimeout  time.Duration
 	timezone     string
 
+	// Builder builds PostgreSQL queries using dollar placeholders.
 	Builder squirrel.StatementBuilderType
-	Pool    *pgxpool.Pool
+
+	// Pool is the underlying PostgreSQL connection pool.
+	Pool *pgxpool.Pool
 }
 
-// New
+// New creates a PostgreSQL connection pool using the provided URL and options.
 func New(url string, opts ...Option) (*Postgres, error) {
 	pg := &Postgres{
 		maxPoolSize:  _defaultMaxPoolSize,
@@ -41,37 +44,36 @@ func New(url string, opts ...Option) (*Postgres, error) {
 		timezone:     _defaultTimezone,
 	}
 
-	// Custom options
 	for _, opt := range opts {
 		opt(pg)
 	}
 
 	if pg.maxPoolSize <= 0 || pg.maxPoolSize > math.MaxInt32 {
-		return nil, fmt.Errorf("postgres - NewPostgres - invalid maximum pool size: %d", pg.maxPoolSize)
+		return nil, fmt.Errorf("postgres.New: invalid maximum pool size: %d", pg.maxPoolSize)
 	}
 
 	if pg.connAttempts <= 0 {
-		return nil, fmt.Errorf("postgres - NewPostgres - connection attempts must be greater than zero")
+		return nil, fmt.Errorf("postgres.New: connection attempts must be greater than zero")
 	}
 
 	if pg.connTimeout <= 0 {
-		return nil, fmt.Errorf("postgres - NewPostgres - connection timeout must be greater than zero")
+		return nil, fmt.Errorf("postgres.New: connection timeout must be greater than zero")
 	}
 
 	if pg.timezone == "" {
-		return nil, fmt.Errorf("postgres - NewPostgres - timezone must not be empty")
+		return nil, fmt.Errorf("postgres.New: timezone must not be empty")
 	}
 
 	scanLocation, err := time.LoadLocation(pg.timezone)
 	if err != nil {
-		return nil, fmt.Errorf("postgres - NewPostgres - time.LoadLocation: %w", err)
+		return nil, fmt.Errorf("postgres.New: time.LoadLocation: %w", err)
 	}
 
 	pg.Builder = squirrel.StatementBuilder.PlaceholderFormat(squirrel.Dollar)
 
 	poolConfig, err := pgxpool.ParseConfig(url)
 	if err != nil {
-		return nil, fmt.Errorf("postgres - NewPostgres - pgxpool.ParseConfig: %w", err)
+		return nil, fmt.Errorf("postgres.New: pgxpool.ParseConfig: %w", err)
 	}
 
 	poolConfig.MaxConns = int32(pg.maxPoolSize)
@@ -114,30 +116,30 @@ func New(url string, opts ...Option) (*Postgres, error) {
 
 		lastErr = err
 
-		log.Printf("Postgres is trying to connect, attempts left: %d", pg.connAttempts-attempt)
+		log.Printf("postgres.New: connection attempt failed, attempts left: %d", pg.connAttempts-attempt)
 
 		if attempt < pg.connAttempts {
 			time.Sleep(pg.connTimeout)
 		}
 	}
 
-	return nil, fmt.Errorf("postgres - NewPostgres - connAttempts == 0: %w", lastErr)
+	return nil, fmt.Errorf("postgres.New: connection attempts exhausted: %w", lastErr)
 }
 
-// Ping
+// Ping verifies that the PostgreSQL connection pool is available.
 func (p *Postgres) Ping(ctx context.Context) error {
 	if p.Pool == nil {
-		return fmt.Errorf("postgres - Ping - pool is nil")
+		return fmt.Errorf("postgres.Postgres.Ping: pool is nil")
 	}
 
 	if err := p.Pool.Ping(ctx); err != nil {
-		return fmt.Errorf("postgres - Ping - p.Pool.Ping: %w", err)
+		return fmt.Errorf("postgres.Postgres.Ping: p.Pool.Ping: %w", err)
 	}
 
 	return nil
 }
 
-// Close
+// Close closes the PostgreSQL connection pool.
 func (p *Postgres) Close() {
 	if p.Pool != nil {
 		p.Pool.Close()

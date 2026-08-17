@@ -7,7 +7,7 @@ import (
 )
 
 type (
-	// UserRepo
+	// UserRepo defines persistence operations for users.
 	UserRepo interface {
 		Store(ctx context.Context, user *entity.User) error
 		GetByID(ctx context.Context, id string) (entity.User, error)
