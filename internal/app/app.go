@@ -15,6 +15,7 @@ import (
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/httpserver"
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/jwt"
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/logger"
+	"github.com/rojakkurniawan/concertic-auth-service/pkg/metrics"
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/postgres"
 )
 
@@ -24,6 +25,14 @@ type useCases struct {
 
 type servers struct {
 	http *httpserver.Server
+}
+
+func initMetrics(cfg *config.Config) *metrics.Metrics {
+	if !cfg.Metrics.Enabled {
+		return nil
+	}
+
+	return metrics.New()
 }
 
 func initUseCases(cfg *config.Config, pg *postgres.Postgres, jwtManager *jwt.Manager) useCases {
@@ -40,12 +49,10 @@ func initUseCases(cfg *config.Config, pg *postgres.Postgres, jwtManager *jwt.Man
 	}
 }
 
-func initServers(cfg *config.Config, pg *postgres.Postgres, uc useCases, jwtManager *jwt.Manager, l logger.Interface) servers {
-	httpServer := httpserver.New(l,
-		httpserver.Port(cfg.HTTP.Port),
-	)
+func initServers(cfg *config.Config, pg *postgres.Postgres, uc useCases, jwtManager *jwt.Manager, m *metrics.Metrics, l logger.Interface) servers {
+	httpServer := httpserver.New(l, httpserver.Port(cfg.HTTP.Port))
 
-	restapi.NewRouter(httpServer.App, uc.user, pg, jwtManager, cfg.Swagger.Enabled, l)
+	restapi.NewRouter(httpServer.App, uc.user, pg, jwtManager, m, cfg.Swagger.Enabled, l)
 
 	return servers{
 		http: httpServer,
@@ -104,8 +111,9 @@ func Run(cfg *config.Config) {
 	}
 	defer pg.Close()
 
+	m := initMetrics(cfg)
 	uc := initUseCases(cfg, pg, jwtManager)
-	s := initServers(cfg, pg, uc, jwtManager, l)
+	s := initServers(cfg, pg, uc, jwtManager, m, l)
 
 	s.startServers()
 

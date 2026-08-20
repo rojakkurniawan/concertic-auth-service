@@ -16,6 +16,7 @@ type (
 		PG           pg
 		JWT          jwt
 		RefreshToken refreshToken
+		Metrics      metrics
 		Swagger      swagger
 	}
 
@@ -49,6 +50,10 @@ type (
 
 	refreshToken struct {
 		Expiry time.Duration `env:"REFRESH_TOKEN_EXPIRY" envDefault:"168h"`
+	}
+
+	metrics struct {
+		Enabled bool `env:"METRICS_ENABLED" envDefault:"true"`
 	}
 
 	swagger struct {

@@ -10,6 +10,7 @@ import (
 	"github.com/rojakkurniawan/concertic-auth-service/internal/usecase"
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/jwt"
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/logger"
+	"github.com/rojakkurniawan/concertic-auth-service/pkg/metrics"
 	"github.com/rs/zerolog"
 )
 
@@ -22,13 +23,13 @@ import (
 //	@servers.url					http://localhost:8080/v1
 //	@servers.description			Local development server
 //	@securityDefinitions.bearerauth	BearerAuth
-func NewRouter(app *gin.Engine, u usecase.User, healthChecker HealthChecker, jwtManager *jwt.Manager, swaggerEnabled bool, l logger.Interface) {
+func NewRouter(app *gin.Engine, u usecase.User, healthChecker HealthChecker, jwtManager *jwt.Manager, m *metrics.Metrics, swaggerEnabled bool, l logger.Interface) {
 	app.Use(middleware.RequestID())
 
 	app.Use(ginlogger.SetLogger(
 		ginlogger.WithUTC(true),
 		ginlogger.WithWriter(os.Stdout),
-		ginlogger.WithSkipPath([]string{"/healthz", "/readyz"}),
+		ginlogger.WithSkipPath([]string{"/healthz", "/readyz", "/metrics"}),
 		ginlogger.WithMessage("HTTP request"),
 		ginlogger.WithContext(func(ctx *gin.Context, event *zerolog.Event) *zerolog.Event {
 			return event.Str(
@@ -40,6 +41,11 @@ func NewRouter(app *gin.Engine, u usecase.User, healthChecker HealthChecker, jwt
 			return l.Output(os.Stdout)
 		}),
 	))
+
+	if m != nil {
+		app.GET("/metrics", gin.WrapH(m.Handler()))
+		app.Use(middleware.Metrics(m))
+	}
 
 	app.Use(middleware.Recovery(l))
 
