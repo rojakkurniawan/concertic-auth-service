@@ -15,7 +15,12 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-const _bearerTokenType = "Bearer"
+const (
+	_bearerTokenType  = "Bearer"
+	_defaultUserPage  = 1
+	_defaultUserLimit = 20
+	_maxUserLimit     = 100
+)
 
 // UseCase implements user registration, authentication, and retrieval operations.
 type UseCase struct {
@@ -34,8 +39,7 @@ func New(r repo.UserRepo, sessionBlacklistRepo repo.SessionBlacklistRepo, jwtMan
 }
 
 // Register creates a user with normalized identity fields and a hashed password.
-func (uc *UseCase) Register(ctx context.Context, username string, email string, password string) (entity.User, error) {
-	username = strings.TrimSpace(username)
+func (uc *UseCase) Register(ctx context.Context, email string, password string) (entity.User, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
@@ -47,7 +51,6 @@ func (uc *UseCase) Register(ctx context.Context, username string, email string, 
 
 	user := entity.User{
 		ID:           uuid.New().String(),
-		Username:     username,
 		Email:        email,
 		PasswordHash: string(hash),
 		Role:         entity.RoleUser,
@@ -188,4 +191,110 @@ func (uc *UseCase) GetUser(ctx context.Context, userID string) (entity.User, err
 	}
 
 	return user, nil
+}
+
+// UpdateProfile updates the current user's email.
+func (uc *UseCase) UpdateProfile(ctx context.Context, userID, email string) (entity.User, error) {
+	email = strings.ToLower(strings.TrimSpace(email))
+
+	if email == "" {
+		return entity.User{}, entity.ErrInvalidRequest
+	}
+
+	user, err := uc.repo.GetByID(ctx, userID)
+	if err != nil {
+		return entity.User{}, fmt.Errorf("user.UseCase.UpdateProfile: uc.repo.GetByID: %w", err)
+	}
+
+	user.Email = email
+	user.UpdatedAt = time.Now().UTC()
+
+	if err := uc.repo.Update(ctx, &user); err != nil {
+		return entity.User{}, fmt.Errorf("user.UseCase.UpdateProfile: uc.repo.Update: %w", err)
+	}
+
+	return user, nil
+}
+
+// ChangePassword replaces the current password after verifying the existing one.
+func (uc *UseCase) ChangePassword(ctx context.Context, userID, currentPassword, newPassword string) error {
+	user, err := uc.repo.GetByID(ctx, userID)
+	if err != nil {
+		return fmt.Errorf("user.UseCase.ChangePassword: uc.repo.GetByID: %w", err)
+	}
+
+	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(currentPassword)); err != nil {
+		return entity.ErrInvalidCredentials
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return fmt.Errorf("user.UseCase.ChangePassword: bcrypt.GenerateFromPassword: %w", err)
+	}
+
+	user.PasswordHash = string(hash)
+	user.UpdatedAt = time.Now().UTC()
+
+	if err := uc.repo.Update(ctx, &user); err != nil {
+		return fmt.Errorf("user.UseCase.ChangePassword: uc.repo.Update: %w", err)
+	}
+
+	return nil
+}
+
+// UpdateRole assigns a supported role to the specified user.
+func (uc *UseCase) UpdateRole(ctx context.Context, userID, role string) (entity.User, error) {
+	assignedRole := entity.Role(strings.TrimSpace(strings.ToLower(role)))
+	if !assignedRole.Valid() {
+		return entity.User{}, entity.ErrInvalidRequest
+	}
+
+	user, err := uc.repo.GetByID(ctx, userID)
+	if err != nil {
+		return entity.User{}, fmt.Errorf("user.UseCase.UpdateRole: uc.repo.GetByID: %w", err)
+	}
+
+	user.Role = assignedRole
+	user.UpdatedAt = time.Now().UTC()
+
+	if err := uc.repo.Update(ctx, &user); err != nil {
+		return entity.User{}, fmt.Errorf("user.UseCase.UpdateRole: uc.repo.Update: %w", err)
+	}
+
+	return user, nil
+}
+
+// ListUsers returns a paginated list of users for administration.
+func (uc *UseCase) ListUsers(ctx context.Context, page, limit int, search, role string) (entity.UserList, error) {
+	if page < 1 {
+		page = _defaultUserPage
+	}
+
+	if limit < 1 {
+		limit = _defaultUserLimit
+	}
+
+	if limit > _maxUserLimit {
+		limit = _maxUserLimit
+	}
+
+	search = strings.TrimSpace(search)
+	assignedRole := entity.Role(strings.TrimSpace(strings.ToLower(role)))
+	if role != "" && !assignedRole.Valid() {
+		return entity.UserList{}, entity.ErrInvalidRequest
+	}
+
+	offset := uint64((page - 1) * limit)
+
+	users, total, err := uc.repo.List(ctx, uint64(limit), offset, search, assignedRole)
+	if err != nil {
+		return entity.UserList{}, fmt.Errorf("user.UseCase.ListUsers: uc.repo.List: %w", err)
+	}
+
+	return entity.UserList{
+		Items: users,
+		Page:  page,
+		Limit: limit,
+		Total: total,
+	}, nil
 }

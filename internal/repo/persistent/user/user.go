@@ -25,7 +25,7 @@ func New(pg *postgres.Postgres) repo.UserRepo {
 
 // Store persists a new user and reports duplicate identity fields as ErrUserAlreadyExists.
 func (r *Repo) Store(ctx context.Context, user *entity.User) error {
-	query, args, err := r.Builder.Insert("users").Columns("id", "username", "email", "password_hash", "role", "created_at", "updated_at").Values(user.ID, user.Username, user.Email, user.PasswordHash, user.Role, user.CreatedAt, user.UpdatedAt).ToSql()
+	query, args, err := r.Builder.Insert("users").Columns("id", "email", "password_hash", "role", "created_at", "updated_at").Values(user.ID, user.Email, user.PasswordHash, user.Role, user.CreatedAt, user.UpdatedAt).ToSql()
 	if err != nil {
 		return fmt.Errorf("user.Repo.Store: r.Builder.Insert.ToSql: %w", err)
 	}
@@ -43,6 +43,30 @@ func (r *Repo) Store(ctx context.Context, user *entity.User) error {
 	return nil
 }
 
+// Update persists identity and credential changes for an existing user.
+func (r *Repo) Update(ctx context.Context, user *entity.User) error {
+	query, args, err := r.Builder.Update("users").Set("email", user.Email).Set("password_hash", user.PasswordHash).Set("role", user.Role).Set("updated_at", user.UpdatedAt).Where(sq.Eq{"id": user.ID}).ToSql()
+	if err != nil {
+		return fmt.Errorf("user.Repo.Update: r.Builder.Update.ToSql: %w", err)
+	}
+
+	tag, err := r.Pool.Exec(ctx, query, args...)
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return entity.ErrUserAlreadyExists
+		}
+
+		return fmt.Errorf("user.Repo.Update: r.Pool.Exec: %w", err)
+	}
+
+	if tag.RowsAffected() == 0 {
+		return entity.ErrUserNotFound
+	}
+
+	return nil
+}
+
 // GetByID returns a user matching the provided ID.
 func (r *Repo) GetByID(ctx context.Context, id string) (entity.User, error) {
 	return r.getUser(ctx, "id", id)
@@ -54,14 +78,14 @@ func (r *Repo) GetByEmail(ctx context.Context, email string) (entity.User, error
 }
 
 func (r *Repo) getUser(ctx context.Context, column, value string) (entity.User, error) {
-	query, args, err := r.Builder.Select("id", "username", "email", "password_hash", "role", "created_at", "updated_at").From("users").Where(sq.Eq{column: value}).ToSql()
+	query, args, err := r.Builder.Select("id", "email", "password_hash", "role", "created_at", "updated_at").From("users").Where(sq.Eq{column: value}).ToSql()
 	if err != nil {
 		return entity.User{}, fmt.Errorf("user.Repo.getUser: r.Builder.Select.ToSql: %w", err)
 	}
 
 	var user entity.User
 
-	err = r.Pool.QueryRow(ctx, query, args...).Scan(&user.ID, &user.Username, &user.Email, &user.PasswordHash, &user.Role, &user.CreatedAt, &user.UpdatedAt)
+	err = r.Pool.QueryRow(ctx, query, args...).Scan(&user.ID, &user.Email, &user.PasswordHash, &user.Role, &user.CreatedAt, &user.UpdatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return entity.User{}, entity.ErrUserNotFound
@@ -71,4 +95,66 @@ func (r *Repo) getUser(ctx context.Context, column, value string) (entity.User, 
 	}
 
 	return user, nil
+}
+
+// List returns a paginated set of users filtered by optional search text and role.
+func (r *Repo) List(ctx context.Context, limit, offset uint64, search string, role entity.Role) ([]entity.User, int64, error) {
+	filters := sq.And{}
+
+	if search != "" {
+		pattern := "%" + search + "%"
+		filters = append(filters, sq.ILike{"email": pattern})
+	}
+
+	if role != "" {
+		filters = append(filters, sq.Eq{"role": role})
+	}
+
+	countBuilder := r.Builder.Select("COUNT(*)").From("users")
+	listBuilder := r.Builder.Select("id", "email", "role", "created_at", "updated_at").From("users")
+
+	if len(filters) > 0 {
+		countBuilder = countBuilder.Where(filters)
+		listBuilder = listBuilder.Where(filters)
+	}
+
+	countQuery, countArgs, err := countBuilder.ToSql()
+	if err != nil {
+		return nil, 0, fmt.Errorf("user.Repo.List: countBuilder.ToSql: %w", err)
+	}
+
+	var total int64
+
+	if err := r.Pool.QueryRow(ctx, countQuery, countArgs...).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("user.Repo.List: r.Pool.QueryRow.Scan: %w", err)
+	}
+
+	listQuery, listArgs, err := listBuilder.OrderBy("created_at DESC").Limit(limit).Offset(offset).ToSql()
+	if err != nil {
+		return nil, 0, fmt.Errorf("user.Repo.List: listBuilder.ToSql: %w", err)
+	}
+
+	rows, err := r.Pool.Query(ctx, listQuery, listArgs...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("user.Repo.List: r.Pool.Query: %w", err)
+	}
+	defer rows.Close()
+
+	users := make([]entity.User, 0)
+
+	for rows.Next() {
+		var user entity.User
+
+		if err := rows.Scan(&user.ID, &user.Email, &user.Role, &user.CreatedAt, &user.UpdatedAt); err != nil {
+			return nil, 0, fmt.Errorf("user.Repo.List: rows.Scan: %w", err)
+		}
+
+		users = append(users, user)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, 0, fmt.Errorf("user.Repo.List: rows.Err: %w", err)
+	}
+
+	return users, total, nil
 }

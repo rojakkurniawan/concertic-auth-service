@@ -1,5 +1,18 @@
 components:
   schemas:
+    v1.ChangePassword:
+      properties:
+        current_password:
+          maxLength: 72
+          type: string
+        new_password:
+          maxLength: 72
+          minLength: 8
+          type: string
+      required:
+      - current_password
+      - new_password
+      type: object
     v1.Error:
       properties:
         error:
@@ -36,6 +49,15 @@ components:
       - email
       - password
       type: object
+    v1.PageMeta:
+      properties:
+        limit:
+          type: integer
+        page:
+          type: integer
+        total:
+          type: integer
+      type: object
     v1.RefreshToken:
       properties:
         refresh_token:
@@ -53,14 +75,9 @@ components:
           maxLength: 72
           minLength: 8
           type: string
-        username:
-          maxLength: 255
-          minLength: 3
-          type: string
       required:
       - email
       - password
-      - username
       type: object
     v1.Token:
       properties:
@@ -80,6 +97,25 @@ components:
         data:
           $ref: '#/components/schemas/v1.Token'
       type: object
+    v1.UpdateProfile:
+      properties:
+        email:
+          maxLength: 255
+          type: string
+      required:
+      - email
+      type: object
+    v1.UpdateRole:
+      properties:
+        role:
+          enum:
+          - user
+          - organizer
+          - admin
+          type: string
+      required:
+      - role
+      type: object
     v1.User:
       properties:
         created_at:
@@ -92,8 +128,16 @@ components:
           type: string
         updated_at:
           type: string
-        username:
-          type: string
+      type: object
+    v1.UserListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/v1.User'
+          type: array
+          uniqueItems: false
+        meta:
+          $ref: '#/components/schemas/v1.PageMeta'
       type: object
     v1.UserResponse:
       properties:
@@ -113,6 +157,67 @@ info:
   version: "1.0"
 openapi: 3.1.0
 paths:
+  /admin/users:
+    get:
+      description: List users for administration
+      operationId: admin-list-users
+      parameters:
+      - description: Page number
+        in: query
+        name: page
+        schema:
+          type: integer
+      - description: Page size
+        in: query
+        name: limit
+        schema:
+          type: integer
+      - description: Search email
+        in: query
+        name: search
+        schema:
+          type: string
+      - description: Filter by role
+        in: query
+        name: role
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.UserListResponse'
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Forbidden
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Internal Server Error
+      security:
+      - BearerAuth: []
+      summary: List users
+      tags:
+      - Admin
   /admin/users/{userID}:
     get:
       description: Get a user by ID for administration
@@ -164,6 +269,70 @@ paths:
       security:
       - BearerAuth: []
       summary: Get user by ID
+      tags:
+      - Admin
+  /admin/users/{userID}/role:
+    patch:
+      description: Assign a role to a user
+      operationId: admin-update-user-role
+      parameters:
+      - description: User ID
+        in: path
+        name: userID
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: object
+              - $ref: '#/components/schemas/v1.UpdateRole'
+                description: Role assignment
+                summary: request
+        description: Role assignment
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.UserResponse'
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Internal Server Error
+      security:
+      - BearerAuth: []
+      summary: Update user role
       tags:
       - Admin
   /auth/login:
@@ -313,6 +482,53 @@ paths:
       summary: Register
       tags:
       - Auth
+  /user/password:
+    patch:
+      description: Change the current user's password
+      operationId: change-password
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: object
+              - $ref: '#/components/schemas/v1.ChangePassword'
+                description: Current and new password
+                summary: request
+        description: Current and new password
+        required: true
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Unauthorized
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Internal Server Error
+      security:
+      - BearerAuth: []
+      summary: Change password
+      tags:
+      - User
   /user/profile:
     get:
       description: Get current user profile
@@ -345,6 +561,62 @@ paths:
       security:
       - BearerAuth: []
       summary: Get profile
+      tags:
+      - User
+    patch:
+      description: Update the current user's email
+      operationId: update-profile
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: object
+              - $ref: '#/components/schemas/v1.UpdateProfile'
+                description: Profile fields to update
+                summary: request
+        description: Profile fields to update
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.UserResponse'
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Unauthorized
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Not Found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Conflict
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Internal Server Error
+      security:
+      - BearerAuth: []
+      summary: Update profile
       tags:
       - User
 servers:

@@ -68,6 +68,12 @@ func validationMessage(field string, validationError validator.FieldError) strin
 	case "max":
 		return fmt.Sprintf("%s must contain at most %s characters", field, validationError.Param())
 
+	case "nefield":
+		return fmt.Sprintf("%s must be different from the current password", field)
+
+	case "oneof":
+		return fmt.Sprintf("%s must be one of: %s", field, strings.ReplaceAll(validationError.Param(), " ", ", "))
+
 	default:
 		return fmt.Sprintf("%s is invalid", field)
 	}

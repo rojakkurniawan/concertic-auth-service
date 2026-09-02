@@ -30,7 +30,7 @@ func (r *V1) register(ctx *gin.Context) {
 		return
 	}
 
-	user, err := r.u.Register(ctx.Request.Context(), body.Username, body.Email, body.Password)
+	user, err := r.u.Register(ctx.Request.Context(), body.Email, body.Password)
 	if err != nil {
 		if errors.Is(err, entity.ErrUserAlreadyExists) {
 			errorResponse(ctx, http.StatusConflict, response.CodeUserAlreadyExists, "user already exists")

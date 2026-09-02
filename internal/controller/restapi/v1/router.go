@@ -36,10 +36,14 @@ func NewRoutes(apiV1Group *gin.RouterGroup, u usecase.User, jwtManager *jwt.Mana
 	userGroup := protected.Group("/user")
 	{
 		userGroup.GET("/profile", r.profile)
+		userGroup.PATCH("/profile", r.updateProfile)
+		userGroup.PATCH("/password", r.changePassword)
 	}
 
 	adminGroup := protected.Group("/admin", middleware.RequireRoles(entity.RoleAdmin))
 	{
+		adminGroup.GET("/users", r.listUsers)
 		adminGroup.GET("/users/:userID", r.getUserByID)
+		adminGroup.PATCH("/users/:userID/role", r.updateUserRole)
 	}
 }

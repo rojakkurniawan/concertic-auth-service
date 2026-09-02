@@ -30,10 +30,17 @@ func (r Role) Valid() bool {
 // User represents a registered application user.
 type User struct {
 	ID           string    `json:"id"         examples:"550e8400-e29b-41d4-a716-446655440000"`
-	Username     string    `json:"username"   examples:"johndoe"`
 	Email        string    `json:"email"      examples:"john@example.com"`
 	PasswordHash string    `json:"-"`
 	Role         Role      `json:"role"       examples:"user"`
 	CreatedAt    time.Time `json:"created_at" examples:"2026-01-01T00:00:00Z"`
 	UpdatedAt    time.Time `json:"updated_at" examples:"2026-01-01T00:00:00Z"`
 } // @name entity.User
+
+// UserList contains a paginated collection of users.
+type UserList struct {
+	Items []User
+	Page  int
+	Limit int
+	Total int64
+}
