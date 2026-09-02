@@ -25,27 +25,7 @@ func New(pg *postgres.Postgres) repo.UserRepo {
 
 // Store persists a new user and reports duplicate identity fields as ErrUserAlreadyExists.
 func (r *Repo) Store(ctx context.Context, user *entity.User) error {
-	query, args, err := r.Builder.
-		Insert("users").
-		Columns(
-			"id",
-			"username",
-			"email",
-			"password_hash",
-			"role",
-			"created_at",
-			"updated_at",
-		).
-		Values(
-			user.ID,
-			user.Username,
-			user.Email,
-			user.PasswordHash,
-			user.Role,
-			user.CreatedAt,
-			user.UpdatedAt,
-		).
-		ToSql()
+	query, args, err := r.Builder.Insert("users").Columns("id", "username", "email", "password_hash", "role", "created_at", "updated_at").Values(user.ID, user.Username, user.Email, user.PasswordHash, user.Role, user.CreatedAt, user.UpdatedAt).ToSql()
 	if err != nil {
 		return fmt.Errorf("user.Repo.Store: r.Builder.Insert.ToSql: %w", err)
 	}
@@ -74,34 +54,14 @@ func (r *Repo) GetByEmail(ctx context.Context, email string) (entity.User, error
 }
 
 func (r *Repo) getUser(ctx context.Context, column, value string) (entity.User, error) {
-	query, args, err := r.Builder.
-		Select(
-			"id",
-			"username",
-			"email",
-			"password_hash",
-			"role",
-			"created_at",
-			"updated_at",
-		).
-		From("users").
-		Where(sq.Eq{column: value}).
-		ToSql()
+	query, args, err := r.Builder.Select("id", "username", "email", "password_hash", "role", "created_at", "updated_at").From("users").Where(sq.Eq{column: value}).ToSql()
 	if err != nil {
 		return entity.User{}, fmt.Errorf("user.Repo.getUser: r.Builder.Select.ToSql: %w", err)
 	}
 
 	var user entity.User
 
-	err = r.Pool.QueryRow(ctx, query, args...).Scan(
-		&user.ID,
-		&user.Username,
-		&user.Email,
-		&user.PasswordHash,
-		&user.Role,
-		&user.CreatedAt,
-		&user.UpdatedAt,
-	)
+	err = r.Pool.QueryRow(ctx, query, args...).Scan(&user.ID, &user.Username, &user.Email, &user.PasswordHash, &user.Role, &user.CreatedAt, &user.UpdatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return entity.User{}, entity.ErrUserNotFound

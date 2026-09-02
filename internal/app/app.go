@@ -8,7 +8,8 @@ import (
 
 	"github.com/rojakkurniawan/concertic-auth-service/config"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/controller/restapi"
-	persistRefreshTokenRepo "github.com/rojakkurniawan/concertic-auth-service/internal/repo/persistent/refreshtoken"
+	"github.com/rojakkurniawan/concertic-auth-service/internal/repo"
+	cacheSessionBlacklistRepo "github.com/rojakkurniawan/concertic-auth-service/internal/repo/cache/sessionblacklist"
 	persistUserRepo "github.com/rojakkurniawan/concertic-auth-service/internal/repo/persistent/user"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/usecase"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/usecase/user"
@@ -17,6 +18,7 @@ import (
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/logger"
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/metrics"
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/postgres"
+	"github.com/rojakkurniawan/concertic-auth-service/pkg/redis"
 )
 
 type useCases struct {
@@ -35,24 +37,20 @@ func initMetrics(cfg *config.Config) *metrics.Metrics {
 	return metrics.New()
 }
 
-func initUseCases(cfg *config.Config, pg *postgres.Postgres, jwtManager *jwt.Manager) useCases {
+func initUseCases(pg *postgres.Postgres, jwtManager *jwt.Manager, sessionBlacklistRepo repo.SessionBlacklistRepo) useCases {
 	userRepo := persistUserRepo.New(pg)
-	refreshTokenRepo := persistRefreshTokenRepo.New(pg)
 
 	return useCases{
-		user: user.New(
-			userRepo,
-			refreshTokenRepo,
-			jwtManager,
-			cfg.RefreshToken.Expiry,
-		),
+		user: user.New(userRepo, sessionBlacklistRepo, jwtManager),
 	}
 }
 
-func initServers(cfg *config.Config, pg *postgres.Postgres, uc useCases, jwtManager *jwt.Manager, m *metrics.Metrics, l logger.Interface) servers {
+func initServers(cfg *config.Config, pg *postgres.Postgres, redisClient *redis.Redis, uc useCases, jwtManager *jwt.Manager, sessionBlacklistRepo repo.SessionBlacklistRepo, m *metrics.Metrics, l logger.Interface) servers {
 	httpServer := httpserver.New(l, httpserver.Port(cfg.HTTP.Port))
 
-	restapi.NewRouter(httpServer.App, uc.user, pg, jwtManager, m, cfg.Swagger.Enabled, l)
+	healthCheckers := []restapi.HealthChecker{pg, redisClient}
+
+	restapi.NewRouter(httpServer.App, uc.user, healthCheckers, jwtManager, sessionBlacklistRepo, m, cfg.Swagger.Enabled, l)
 
 	return servers{
 		http: httpServer,
@@ -89,31 +87,28 @@ func (s *servers) shutdownServers(l logger.Interface) {
 func Run(cfg *config.Config) {
 	l := logger.New(cfg.Log.Level)
 
-	jwtManager, err := jwt.New(
-		cfg.JWT.PrivateKeyPath,
-		cfg.JWT.PublicKeyPath,
-		cfg.JWT.KeyID,
-		cfg.JWT.Issuer,
-		cfg.JWT.Audience,
-		cfg.JWT.TokenExpiry,
-	)
+	jwtManager, err := jwt.New(cfg.JWT.Secret, cfg.JWT.AccessTokenExpiry, cfg.JWT.RefreshTokenExpiry)
 	if err != nil {
 		l.Fatal(fmt.Errorf("app.Run: jwt.New: %w", err))
 	}
 
-	pg, err := postgres.New(
-		cfg.PG.URL,
-		postgres.MaxPoolSize(cfg.PG.PoolMax),
-		postgres.Timezone(cfg.PG.Timezone),
-	)
+	pg, err := postgres.New(cfg.PG.URL, postgres.MaxPoolSize(cfg.PG.PoolMax), postgres.Timezone(cfg.PG.Timezone))
 	if err != nil {
 		l.Fatal(fmt.Errorf("app.Run: postgres.New: %w", err))
 	}
 	defer pg.Close()
 
+	redisClient, err := redis.New(cfg.Redis.URL, redis.PoolSize(cfg.Redis.PoolMax))
+	if err != nil {
+		l.Fatal(fmt.Errorf("app.Run: redis.New: %w", err))
+	}
+	defer redisClient.Close()
+
+	sessionBlacklistRepo := cacheSessionBlacklistRepo.New(redisClient)
+
 	m := initMetrics(cfg)
-	uc := initUseCases(cfg, pg, jwtManager)
-	s := initServers(cfg, pg, uc, jwtManager, m, l)
+	uc := initUseCases(pg, jwtManager, sessionBlacklistRepo)
+	s := initServers(cfg, pg, redisClient, uc, jwtManager, sessionBlacklistRepo, m, l)
 
 	s.startServers()
 

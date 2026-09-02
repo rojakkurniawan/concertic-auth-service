@@ -13,6 +13,7 @@ help:
 	@echo   make compose-down     Stop application stack
 	@echo   make compose-logs     Follow container logs
 	@echo   make compose-ps       Show container status
+	@echo   make compose-up-deps  Start PostgreSQL and Redis
 	@echo   make migrate-create   Create migration file
 	@echo   make migrate-status   Show migration status
 	@echo   make migrate-up       Apply pending migrations
@@ -22,23 +23,22 @@ help:
 	@echo   make format           Format Go source files
 	@echo   make build            Build application
 	@echo   make run              Run application locally
-	@echo   make compose-up-db    Start database container only
 .PHONY: help
 
 compose-up:
 	docker compose up --build -d --wait app
 .PHONY: compose-up
 
-compose-up-db:
-	docker compose up -d --wait db
-.PHONY: compose-up-db
+compose-up-deps:
+	docker compose up -d --wait db redis
+.PHONY: compose-up-deps
 
 compose-down:
 	docker compose down --remove-orphans
 .PHONY: compose-down
 
 compose-logs:
-	docker compose logs -f db migrate app
+	docker compose logs -f db redis migrate app
 .PHONY: compose-logs
 
 compose-ps:

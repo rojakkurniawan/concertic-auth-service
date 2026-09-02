@@ -24,43 +24,29 @@ type Metrics struct {
 func New() *Metrics {
 	registry := prometheus.NewRegistry()
 
-	httpRequestsTotal := prometheus.NewCounterVec(
-		prometheus.CounterOpts{
-			Namespace: namespace,
-			Subsystem: "http",
-			Name:      "requests_total",
-			Help:      "Total number of HTTP requests.",
-		},
-		[]string{"method", "route", "status"},
-	)
+	httpRequestsTotal := prometheus.NewCounterVec(prometheus.CounterOpts{
+		Namespace: namespace,
+		Subsystem: "http",
+		Name:      "requests_total",
+		Help:      "Total number of HTTP requests.",
+	}, []string{"method", "route", "status"})
 
-	httpRequestDuration := prometheus.NewHistogramVec(
-		prometheus.HistogramOpts{
-			Namespace: namespace,
-			Subsystem: "http",
-			Name:      "request_duration_seconds",
-			Help:      "Duration of HTTP requests in seconds.",
-			Buckets:   prometheus.DefBuckets,
-		},
-		[]string{"method", "route", "status"},
-	)
+	httpRequestDuration := prometheus.NewHistogramVec(prometheus.HistogramOpts{
+		Namespace: namespace,
+		Subsystem: "http",
+		Name:      "request_duration_seconds",
+		Help:      "Duration of HTTP requests in seconds.",
+		Buckets:   prometheus.DefBuckets,
+	}, []string{"method", "route", "status"})
 
-	httpRequestsInFlight := prometheus.NewGauge(
-		prometheus.GaugeOpts{
-			Namespace: namespace,
-			Subsystem: "http",
-			Name:      "requests_in_flight",
-			Help:      "Current number of HTTP requests being processed.",
-		},
-	)
+	httpRequestsInFlight := prometheus.NewGauge(prometheus.GaugeOpts{
+		Namespace: namespace,
+		Subsystem: "http",
+		Name:      "requests_in_flight",
+		Help:      "Current number of HTTP requests being processed.",
+	})
 
-	registry.MustRegister(
-		collectors.NewGoCollector(),
-		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
-		httpRequestsTotal,
-		httpRequestDuration,
-		httpRequestsInFlight,
-	)
+	registry.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}), httpRequestsTotal, httpRequestDuration, httpRequestsInFlight)
 
 	return &Metrics{
 		registry:             registry,

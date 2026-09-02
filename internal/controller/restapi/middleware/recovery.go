@@ -13,19 +13,11 @@ import (
 
 func logPanic(l logger.Interface) gin.RecoveryFunc {
 	return func(ctx *gin.Context, recovered any) {
-		err := fmt.Errorf(
-			"%s %s: panic recovered: %v\n%s",
-			ctx.Request.Method,
-			ctx.Request.URL.Path,
-			recovered,
-			debug.Stack(),
-		)
+		err := fmt.Errorf("%s %s: panic recovered: %v\n%s", ctx.Request.Method, ctx.Request.URL.Path, recovered, debug.Stack())
 
 		l.Error(err, "middleware.logPanic: panic recovered")
 
-		ctx.AbortWithStatusJSON(http.StatusInternalServerError,
-			response.NewError(response.CodeInternalError, "internal server error"),
-		)
+		ctx.AbortWithStatusJSON(http.StatusInternalServerError, response.NewError(response.CodeInternalError, "internal server error"))
 	}
 }
 

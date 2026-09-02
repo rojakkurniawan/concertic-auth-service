@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/rojakkurniawan/concertic-auth-service/internal/controller/restapi/middleware"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/controller/restapi/v1/request"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/controller/restapi/v1/response"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/entity"
@@ -45,7 +46,7 @@ func (r *V1) register(ctx *gin.Context) {
 }
 
 // @Summary     Login
-// @Description Authenticate a user and create a new token session
+// @Description Authenticate a user and create a new access and refresh token pair
 // @ID          login
 // @Tags        Auth
 // @Produce     json
@@ -113,28 +114,25 @@ func (r *V1) refresh(ctx *gin.Context) {
 }
 
 // @Summary     Logout
-// @Description Revoke the refresh token session
+// @Description Blacklist the current token session using the access token
 // @ID          logout
 // @Tags        Auth
 // @Produce     json
-// @Param       request body request.RefreshToken true "Refresh token"
 // @Success     204
-// @Failure     400 {object} response.Error
 // @Failure     401 {object} response.Error
 // @Failure     500 {object} response.Error
+// @Security    BearerAuth
 // @Router      /auth/logout [post]
 func (r *V1) logout(ctx *gin.Context) {
-	var body request.RefreshToken
-
-	if err := ctx.ShouldBindJSON(&body); err != nil {
-		validationErrorResponse(ctx, body, err)
+	identity, exists := middleware.GetIdentity(ctx)
+	if !exists {
+		errorResponse(ctx, http.StatusUnauthorized, response.CodeUnauthorized, "unauthorized")
 		return
 	}
 
-	err := r.u.Logout(ctx.Request.Context(), body.RefreshToken)
-	if err != nil {
-		if errors.Is(err, entity.ErrInvalidRefreshToken) {
-			errorResponse(ctx, http.StatusUnauthorized, response.CodeInvalidRefreshToken, "invalid or expired refresh token")
+	if err := r.u.Logout(ctx.Request.Context(), identity.SessionID); err != nil {
+		if errors.Is(err, entity.ErrInvalidAccessToken) {
+			errorResponse(ctx, http.StatusUnauthorized, response.CodeInvalidToken, "invalid or expired access token")
 			return
 		}
 

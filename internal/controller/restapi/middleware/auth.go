@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"context"
 	"net/http"
 	"strings"
 
@@ -9,18 +10,25 @@ import (
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/jwt"
 )
 
-const _bearerParts = 2
+const (
+	_bearerParts = 2
+)
 
 // IdentityContextKey identifies the authenticated identity stored in the Gin context.
 const IdentityContextKey = "authIdentity"
 
 // AccessTokenVerifier defines access-token validation behavior.
 type AccessTokenVerifier interface {
-	ParseIdentity(tokenString string) (jwt.Identity, error)
+	ParseAccessToken(tokenString string) (jwt.Identity, error)
 }
 
-// Auth creates middleware that validates a Bearer token and stores its identity.
-func Auth(tokenVerifier AccessTokenVerifier) gin.HandlerFunc {
+// TokenBlacklist defines session-blacklist lookup behavior.
+type TokenBlacklist interface {
+	Exists(ctx context.Context, sessionID string) (bool, error)
+}
+
+// Auth creates middleware that validates a Bearer access token and stores its identity.
+func Auth(tokenVerifier AccessTokenVerifier, tokenBlacklist TokenBlacklist) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		header := strings.TrimSpace(ctx.GetHeader("Authorization"))
 		if header == "" {
@@ -29,15 +37,27 @@ func Auth(tokenVerifier AccessTokenVerifier) gin.HandlerFunc {
 		}
 
 		parts := strings.Fields(header)
-		if len(parts) != _bearerParts ||
-			!strings.EqualFold(parts[0], "Bearer") {
+		if len(parts) != _bearerParts || !strings.EqualFold(parts[0], "Bearer") {
 			ctx.AbortWithStatusJSON(http.StatusUnauthorized, response.NewError(response.CodeInvalidAuthorizationHeader, "authorization header must use Bearer scheme"))
 			return
 		}
 
-		identity, err := tokenVerifier.ParseIdentity(parts[1])
+		rawAccessToken := parts[1]
+
+		identity, err := tokenVerifier.ParseAccessToken(rawAccessToken)
 		if err != nil {
-			ctx.AbortWithStatusJSON(http.StatusUnauthorized, response.NewError(response.CodeInvalidToken, "invalid or expired token"))
+			ctx.AbortWithStatusJSON(http.StatusUnauthorized, response.NewError(response.CodeInvalidToken, "invalid or expired access token"))
+			return
+		}
+
+		blacklisted, err := tokenBlacklist.Exists(ctx.Request.Context(), identity.SessionID)
+		if err != nil {
+			ctx.AbortWithStatusJSON(http.StatusInternalServerError, response.NewError(response.CodeInternalError, "internal server error"))
+			return
+		}
+
+		if blacklisted {
+			ctx.AbortWithStatusJSON(http.StatusUnauthorized, response.NewError(response.CodeInvalidToken, "access token has been revoked"))
 			return
 		}
 
@@ -54,7 +74,7 @@ func GetIdentity(ctx *gin.Context) (jwt.Identity, bool) {
 	}
 
 	identity, ok := value.(jwt.Identity)
-	if !ok || identity.UserID == "" || identity.Role == "" || identity.TokenID == "" {
+	if !ok || identity.UserID == "" || identity.Role == "" || identity.SessionID == "" || identity.ExpiresAt.IsZero() {
 		return jwt.Identity{}, false
 	}
 

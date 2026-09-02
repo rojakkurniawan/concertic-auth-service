@@ -31,9 +31,7 @@ func validationErrorResponse(ctx *gin.Context, body any, err error) {
 		})
 	}
 
-	ctx.AbortWithStatusJSON(http.StatusBadRequest,
-		response.NewErrorWithDetails(response.CodeValidationError, "request validation failed", details),
-	)
+	ctx.AbortWithStatusJSON(http.StatusBadRequest, response.NewErrorWithDetails(response.CodeValidationError, "request validation failed", details))
 }
 
 func jsonFieldName(body any, structField string) string {
@@ -65,18 +63,10 @@ func validationMessage(field string, validationError validator.FieldError) strin
 		return fmt.Sprintf("%s must be a valid email address", field)
 
 	case "min":
-		return fmt.Sprintf(
-			"%s must contain at least %s characters",
-			field,
-			validationError.Param(),
-		)
+		return fmt.Sprintf("%s must contain at least %s characters", field, validationError.Param())
 
 	case "max":
-		return fmt.Sprintf(
-			"%s must contain at most %s characters",
-			field,
-			validationError.Param(),
-		)
+		return fmt.Sprintf("%s must contain at most %s characters", field, validationError.Param())
 
 	default:
 		return fmt.Sprintf("%s is invalid", field)

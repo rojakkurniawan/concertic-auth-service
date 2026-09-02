@@ -10,14 +10,14 @@ import (
 type (
 	// Config contains the application's runtime configuration.
 	Config struct {
-		App          app
-		HTTP         http
-		Log          log
-		PG           pg
-		JWT          jwt
-		RefreshToken refreshToken
-		Metrics      metrics
-		Swagger      swagger
+		App     app
+		HTTP    http
+		Log     log
+		PG      pg
+		Redis   redis
+		JWT     jwt
+		Metrics metrics
+		Swagger swagger
 	}
 
 	app struct {
@@ -39,17 +39,15 @@ type (
 		Timezone string `env:"PG_TIMEZONE" envDefault:"UTC"`
 	}
 
-	jwt struct {
-		PrivateKeyPath string        `env:"JWT_PRIVATE_KEY_PATH,required"`
-		PublicKeyPath  string        `env:"JWT_PUBLIC_KEY_PATH,required"`
-		KeyID          string        `env:"JWT_KEY_ID,required"`
-		Issuer         string        `env:"JWT_ISSUER,required"`
-		Audience       string        `env:"JWT_AUDIENCE,required"`
-		TokenExpiry    time.Duration `env:"JWT_TOKEN_EXPIRY" envDefault:"15m"`
+	redis struct {
+		URL     string `env:"REDIS_URL,required"`
+		PoolMax int    `env:"REDIS_POOL_MAX" envDefault:"10"`
 	}
 
-	refreshToken struct {
-		Expiry time.Duration `env:"REFRESH_TOKEN_EXPIRY" envDefault:"168h"`
+	jwt struct {
+		Secret             string        `env:"JWT_SECRET,required"`
+		AccessTokenExpiry  time.Duration `env:"JWT_ACCESS_TOKEN_EXPIRY" envDefault:"15m"`
+		RefreshTokenExpiry time.Duration `env:"JWT_REFRESH_TOKEN_EXPIRY" envDefault:"168h"`
 	}
 
 	metrics struct {
@@ -61,7 +59,7 @@ type (
 	}
 )
 
-// NewConfig loads the application configuration from environment variables.
+// NewConfig loads the application's configuration from environment variables.
 func NewConfig() (*Config, error) {
 	cfg := &Config{}
 

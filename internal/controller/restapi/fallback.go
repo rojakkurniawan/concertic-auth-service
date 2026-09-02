@@ -8,13 +8,9 @@ import (
 )
 
 func routeNotFound(ctx *gin.Context) {
-	ctx.AbortWithStatusJSON(http.StatusNotFound,
-		response.NewError(response.CodeRouteNotFound, "route not found"),
-	)
+	ctx.AbortWithStatusJSON(http.StatusNotFound, response.NewError(response.CodeRouteNotFound, "route not found"))
 }
 
 func methodNotAllowed(ctx *gin.Context) {
-	ctx.AbortWithStatusJSON(http.StatusMethodNotAllowed,
-		response.NewError(response.CodeMethodNotAllowed, "method not allowed"),
-	)
+	ctx.AbortWithStatusJSON(http.StatusMethodNotAllowed, response.NewError(response.CodeMethodNotAllowed, "method not allowed"))
 }

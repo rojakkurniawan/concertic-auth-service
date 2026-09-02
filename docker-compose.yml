@@ -20,6 +20,32 @@ services:
       retries: 5
       start_period: 10s
 
+  redis:
+    image: redis:8-alpine
+    container_name: concertic-auth-redis
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+      - --maxmemory-policy
+      - noeviction
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test:
+        - CMD
+        - redis-cli
+        - ping
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
   migrate:
     build:
       context: .
@@ -50,17 +76,13 @@ services:
     environment:
       PG_URL: postgres://concertic:concertic@db:5432/concertic_auth?sslmode=disable
       PG_TIMEZONE: UTC
-      JWT_PRIVATE_KEY_PATH: /run/secrets/jwt-private.pem
-      JWT_PUBLIC_KEY_PATH: /run/secrets/jwt-public.pem
-    secrets:
-      - source: jwt_private_key
-        target: jwt-private.pem
-      - source: jwt_public_key
-        target: jwt-public.pem
+      REDIS_URL: redis://redis:6379/0
     ports:
       - "8080:8080"
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
@@ -79,10 +101,4 @@ services:
 
 volumes:
   postgres_data:
-
-secrets:
-  jwt_private_key:
-    file: ./keys/jwt-private.pem
-
-  jwt_public_key:
-    file: ./keys/jwt-public.pem
+  redis_data:

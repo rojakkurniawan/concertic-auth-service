@@ -1,7 +1,5 @@
 package postgres
 
-import "time"
-
 // Option configures a Postgres connection pool.
 type Option func(*Postgres)
 
@@ -9,20 +7,6 @@ type Option func(*Postgres)
 func MaxPoolSize(size int) Option {
 	return func(c *Postgres) {
 		c.maxPoolSize = size
-	}
-}
-
-// ConnAttempts sets the maximum number of PostgreSQL connection attempts.
-func ConnAttempts(attempts int) Option {
-	return func(c *Postgres) {
-		c.connAttempts = attempts
-	}
-}
-
-// ConnTimeout sets the delay between PostgreSQL connection attempts.
-func ConnTimeout(timeout time.Duration) Option {
-	return func(c *Postgres) {
-		c.connTimeout = timeout
 	}
 }
 

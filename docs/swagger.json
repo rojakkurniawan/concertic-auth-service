@@ -258,7 +258,7 @@
         },
         "/auth/login": {
             "post": {
-                "description": "Authenticate a user and create a new token session",
+                "description": "Authenticate a user and create a new access and refresh token pair",
                 "operationId": "login",
                 "requestBody": {
                     "content": {
@@ -323,34 +323,11 @@
         },
         "/auth/logout": {
             "post": {
-                "description": "Revoke the refresh token session",
+                "description": "Blacklist the current token session using the access token",
                 "operationId": "logout",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/v1.RefreshToken",
-                                "summary": "request",
-                                "description": "Refresh token"
-                            }
-                        }
-                    },
-                    "description": "Refresh token",
-                    "required": true
-                },
                 "responses": {
                     "204": {
                         "description": "No Content"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/v1.Error"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
                     },
                     "401": {
                         "content": {
@@ -373,6 +350,11 @@
                         "description": "Internal Server Error"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Logout",
                 "tags": [
                     "Auth"

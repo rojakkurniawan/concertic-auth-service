@@ -9,8 +9,8 @@ type TokenResponse struct {
 
 // Token contains access and refresh token metadata.
 type Token struct {
-	AccessToken      string `json:"access_token"       examples:"eyJhbGciOiJIUzI1NiIs..."`
-	RefreshToken     string `json:"refresh_token"      examples:"G9PrhVl0wftUiNBVdy4b3gSzoPpYSYRzuXBVFKdwepA"`
+	AccessToken      string `json:"access_token"       examples:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."`
+	RefreshToken     string `json:"refresh_token"      examples:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."`
 	TokenType        string `json:"token_type"         examples:"Bearer"`
 	ExpiresIn        int64  `json:"expires_in"         examples:"900"`
 	RefreshExpiresIn int64  `json:"refresh_expires_in" examples:"604800"`

@@ -15,10 +15,10 @@ type (
 		GetByEmail(ctx context.Context, email string) (entity.User, error)
 	}
 
-	// RefreshTokenRepo defines persistence operations for refresh token sessions.
-	RefreshTokenRepo interface {
-		Store(ctx context.Context, refreshToken *entity.RefreshToken) error
-		Rotate(ctx context.Context, tokenHash string, replacementID string, replacementHash string, rotatedAt time.Time) (entity.RefreshToken, error)
-		RevokeFamily(ctx context.Context, tokenHash string, revokedAt time.Time) error
+	// SessionBlacklistRepo defines cache operations for revoked token sessions.
+	SessionBlacklistRepo interface {
+		Exists(ctx context.Context, sessionID string) (bool, error)
+		Store(ctx context.Context, sessionID string, ttl time.Duration) error
+		StoreOnce(ctx context.Context, sessionID string, ttl time.Duration) (bool, error)
 	}
 )

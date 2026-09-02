@@ -13,7 +13,7 @@ type Login struct {
 	Password string `json:"password" binding:"required,max=72"        examples:"secret123"`
 } // @name v1.Login
 
-// RefreshToken contains the token required to refresh or revoke a session.
+// RefreshToken contains the token required to refresh a token pair.
 type RefreshToken struct {
-	RefreshToken string `json:"refresh_token" binding:"required,max=512" examples:"G9PrhVl0wftUiNBVdy4b3gSzoPpYSYRzuXBVFKdwepA"`
+	RefreshToken string `json:"refresh_token" binding:"required,max=512" examples:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."`
 } // @name v1.RefreshToken

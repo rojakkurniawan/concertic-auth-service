@@ -6,7 +6,5 @@ import (
 )
 
 func errorResponse(ctx *gin.Context, statusCode int, code, message string) {
-	ctx.AbortWithStatusJSON(statusCode,
-		response.NewError(code, message),
-	)
+	ctx.AbortWithStatusJSON(statusCode, response.NewError(code, message))
 }

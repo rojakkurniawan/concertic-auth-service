@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/controller/restapi/middleware"
 	v1 "github.com/rojakkurniawan/concertic-auth-service/internal/controller/restapi/v1"
+	"github.com/rojakkurniawan/concertic-auth-service/internal/repo"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/usecase"
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/jwt"
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/logger"
@@ -23,7 +24,7 @@ import (
 //	@servers.url					http://localhost:8080/v1
 //	@servers.description			Local development server
 //	@securityDefinitions.bearerauth	BearerAuth
-func NewRouter(app *gin.Engine, u usecase.User, healthChecker HealthChecker, jwtManager *jwt.Manager, m *metrics.Metrics, swaggerEnabled bool, l logger.Interface) {
+func NewRouter(app *gin.Engine, u usecase.User, healthCheckers []HealthChecker, jwtManager *jwt.Manager, sessionBlacklistRepo repo.SessionBlacklistRepo, m *metrics.Metrics, swaggerEnabled bool, l logger.Interface) {
 	app.Use(middleware.RequestID())
 
 	app.Use(ginlogger.SetLogger(
@@ -32,10 +33,7 @@ func NewRouter(app *gin.Engine, u usecase.User, healthChecker HealthChecker, jwt
 		ginlogger.WithSkipPath([]string{"/healthz", "/readyz", "/metrics"}),
 		ginlogger.WithMessage("HTTP request"),
 		ginlogger.WithContext(func(ctx *gin.Context, event *zerolog.Event) *zerolog.Event {
-			return event.Str(
-				"request_id",
-				middleware.GetRequestID(ctx),
-			)
+			return event.Str("request_id", middleware.GetRequestID(ctx))
 		}),
 		ginlogger.WithLogger(func(_ *gin.Context, l zerolog.Logger) zerolog.Logger {
 			return l.Output(os.Stdout)
@@ -55,7 +53,7 @@ func NewRouter(app *gin.Engine, u usecase.User, healthChecker HealthChecker, jwt
 
 	// Register Kubernetes health probes.
 	app.GET("/healthz", liveness)
-	app.GET("/readyz", readiness(healthChecker))
+	app.GET("/readyz", readiness(healthCheckers...))
 
 	// Serve the OpenAPI specification when documentation is enabled.
 	if swaggerEnabled {
@@ -66,6 +64,6 @@ func NewRouter(app *gin.Engine, u usecase.User, healthChecker HealthChecker, jwt
 	// Register versioned API routes.
 	apiV1Group := app.Group("/v1")
 	{
-		v1.NewRoutes(apiV1Group, u, jwtManager, l)
+		v1.NewRoutes(apiV1Group, u, jwtManager, sessionBlacklistRepo, l)
 	}
 }

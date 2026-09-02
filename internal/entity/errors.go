@@ -12,9 +12,9 @@ var (
 	// ErrInvalidCredentials indicates that the supplied login credentials are invalid.
 	ErrInvalidCredentials = errors.New("invalid credentials")
 
-	// ErrInvalidRefreshToken indicates that a refresh token is unknown, expired, or revoked.
-	ErrInvalidRefreshToken = errors.New("invalid refresh token")
+	// ErrInvalidAccessToken indicates that an access token is invalid or expired.
+	ErrInvalidAccessToken = errors.New("invalid access token")
 
-	// ErrRefreshTokenReused indicates that a refresh token has already been used.
-	ErrRefreshTokenReused = errors.New("refresh token already used")
+	// ErrInvalidRefreshToken indicates that a refresh token is invalid, expired, or revoked.
+	ErrInvalidRefreshToken = errors.New("invalid refresh token")
 )

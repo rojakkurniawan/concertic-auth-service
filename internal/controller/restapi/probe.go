@@ -19,15 +19,16 @@ func liveness(ctx *gin.Context) {
 	ctx.Status(http.StatusOK)
 }
 
-func readiness(checker HealthChecker) gin.HandlerFunc {
+func readiness(checkers ...HealthChecker) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		pingCtx, cancel := context.WithTimeout(ctx.Request.Context(), _readinessTimeout)
 		defer cancel()
 
-		if err := checker.Ping(pingCtx); err != nil {
-			ctx.Status(http.StatusServiceUnavailable)
-
-			return
+		for _, checker := range checkers {
+			if err := checker.Ping(pingCtx); err != nil {
+				ctx.Status(http.StatusServiceUnavailable)
+				return
+			}
 		}
 
 		ctx.Status(http.StatusOK)

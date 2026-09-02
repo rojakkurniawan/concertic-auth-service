@@ -4,13 +4,14 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/controller/restapi/middleware"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/entity"
+	"github.com/rojakkurniawan/concertic-auth-service/internal/repo"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/usecase"
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/jwt"
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/logger"
 )
 
 // NewRoutes registers public and protected version 1 API routes.
-func NewRoutes(apiV1Group *gin.RouterGroup, u usecase.User, jwtManager *jwt.Manager, l logger.Interface) {
+func NewRoutes(apiV1Group *gin.RouterGroup, u usecase.User, jwtManager *jwt.Manager, sessionBlacklistRepo repo.SessionBlacklistRepo, l logger.Interface) {
 	r := &V1{
 		u: u,
 		l: l,
@@ -22,11 +23,15 @@ func NewRoutes(apiV1Group *gin.RouterGroup, u usecase.User, jwtManager *jwt.Mana
 		authGroup.POST("/register", r.register)
 		authGroup.POST("/login", r.login)
 		authGroup.POST("/refresh", r.refresh)
-		authGroup.POST("/logout", r.logout)
 	}
 
 	// Register routes that require authentication.
-	protected := apiV1Group.Group("", middleware.Auth(jwtManager))
+	protected := apiV1Group.Group("", middleware.Auth(jwtManager, sessionBlacklistRepo))
+
+	protectedAuthGroup := protected.Group("/auth")
+	{
+		protectedAuthGroup.POST("/logout", r.logout)
+	}
 
 	userGroup := protected.Group("/user")
 	{

@@ -100,28 +100,19 @@ func (s *Server) Notify() <-chan error {
 func (s *Server) Shutdown() error {
 	var shutdownErrors []error
 
-	ctx, cancel := context.WithTimeout(
-		s.ctx,
-		s.shutdownTimeout,
-	)
+	ctx, cancel := context.WithTimeout(s.ctx, s.shutdownTimeout)
 	defer cancel()
 
 	err := s.server.Shutdown(ctx)
 	if err != nil && !errors.Is(err, context.Canceled) {
-		s.logger.Error(
-			err,
-			"httpserver.Server.Shutdown: s.server.Shutdown",
-		)
+		s.logger.Error(err, "httpserver.Server.Shutdown: s.server.Shutdown")
 
 		shutdownErrors = append(shutdownErrors, err)
 	}
 
 	err = s.eg.Wait()
 	if err != nil && !errors.Is(err, context.Canceled) {
-		s.logger.Error(
-			err,
-			"httpserver.Server.Shutdown: s.eg.Wait",
-		)
+		s.logger.Error(err, "httpserver.Server.Shutdown: s.eg.Wait")
 
 		shutdownErrors = append(shutdownErrors, err)
 	}
