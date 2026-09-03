@@ -45,7 +45,7 @@ func (r *V1) profile(ctx *gin.Context) {
 }
 
 // @Summary     Update profile
-// @Description Update the current user's email
+// @Description Update the current user's email and/or full name
 // @ID          update-profile
 // @Tags        User
 // @Accept      json
@@ -73,10 +73,10 @@ func (r *V1) updateProfile(ctx *gin.Context) {
 		return
 	}
 
-	user, err := r.u.UpdateProfile(ctx.Request.Context(), identity.UserID, body.Email)
+	user, err := r.u.UpdateProfile(ctx.Request.Context(), identity.UserID, body.Email, body.FullName)
 	if err != nil {
 		if errors.Is(err, entity.ErrInvalidRequest) {
-			errorResponse(ctx, http.StatusBadRequest, response.CodeInvalidRequest, "email is required")
+			errorResponse(ctx, http.StatusBadRequest, response.CodeInvalidRequest, "email or full_name is required")
 			return
 		}
 

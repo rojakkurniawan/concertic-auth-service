@@ -17,10 +17,10 @@ type (
 		List(ctx context.Context, limit, offset uint64, search string, role entity.Role) ([]entity.User, int64, error)
 	}
 
-	// SessionBlacklistRepo defines cache operations for revoked token sessions.
-	SessionBlacklistRepo interface {
-		Exists(ctx context.Context, sessionID string) (bool, error)
-		Store(ctx context.Context, sessionID string, ttl time.Duration) error
-		StoreOnce(ctx context.Context, sessionID string, ttl time.Duration) (bool, error)
+	// SessionRepo defines cache operations for token-session revocation state.
+	SessionRepo interface {
+		IsBlacklisted(ctx context.Context, sessionID string) (bool, error)
+		Blacklist(ctx context.Context, sessionID string, ttl time.Duration) error
+		BlacklistOnce(ctx context.Context, sessionID string, ttl time.Duration) (bool, error)
 	}
 )

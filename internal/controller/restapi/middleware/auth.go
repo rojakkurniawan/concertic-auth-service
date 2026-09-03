@@ -24,7 +24,7 @@ type AccessTokenVerifier interface {
 
 // TokenBlacklist defines session-blacklist lookup behavior.
 type TokenBlacklist interface {
-	Exists(ctx context.Context, sessionID string) (bool, error)
+	IsBlacklisted(ctx context.Context, sessionID string) (bool, error)
 }
 
 // Auth creates middleware that validates a Bearer access token and stores its identity.
@@ -50,7 +50,7 @@ func Auth(tokenVerifier AccessTokenVerifier, tokenBlacklist TokenBlacklist) gin.
 			return
 		}
 
-		blacklisted, err := tokenBlacklist.Exists(ctx.Request.Context(), identity.SessionID)
+		blacklisted, err := tokenBlacklist.IsBlacklisted(ctx.Request.Context(), identity.SessionID)
 		if err != nil {
 			ctx.AbortWithStatusJSON(http.StatusInternalServerError, response.NewError(response.CodeInternalError, "internal server error"))
 			return

@@ -9,7 +9,7 @@ import (
 	"github.com/rojakkurniawan/concertic-auth-service/config"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/controller/restapi"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/repo"
-	cacheSessionBlacklistRepo "github.com/rojakkurniawan/concertic-auth-service/internal/repo/cache/sessionblacklist"
+	cacheSessionRepo "github.com/rojakkurniawan/concertic-auth-service/internal/repo/cache/session"
 	persistUserRepo "github.com/rojakkurniawan/concertic-auth-service/internal/repo/persistent/user"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/usecase"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/usecase/user"
@@ -37,20 +37,20 @@ func initMetrics(cfg *config.Config) *metrics.Metrics {
 	return metrics.New()
 }
 
-func initUseCases(pg *postgres.Postgres, jwtManager *jwt.Manager, sessionBlacklistRepo repo.SessionBlacklistRepo) useCases {
+func initUseCases(pg *postgres.Postgres, jwtManager *jwt.Manager, sessionRepo repo.SessionRepo) useCases {
 	userRepo := persistUserRepo.New(pg)
 
 	return useCases{
-		user: user.New(userRepo, sessionBlacklistRepo, jwtManager),
+		user: user.New(userRepo, sessionRepo, jwtManager),
 	}
 }
 
-func initServers(cfg *config.Config, pg *postgres.Postgres, redisClient *redis.Redis, uc useCases, jwtManager *jwt.Manager, sessionBlacklistRepo repo.SessionBlacklistRepo, m *metrics.Metrics, l logger.Interface) servers {
+func initServers(cfg *config.Config, pg *postgres.Postgres, redisClient *redis.Redis, uc useCases, jwtManager *jwt.Manager, sessionRepo repo.SessionRepo, m *metrics.Metrics, l logger.Interface) servers {
 	httpServer := httpserver.New(l, httpserver.Port(cfg.HTTP.Port))
 
 	healthCheckers := []restapi.HealthChecker{pg, redisClient}
 
-	restapi.NewRouter(httpServer.App, uc.user, healthCheckers, jwtManager, sessionBlacklistRepo, m, cfg.Swagger.Enabled, l)
+	restapi.NewRouter(httpServer.App, uc.user, healthCheckers, jwtManager, sessionRepo, m, cfg.Swagger.Enabled, l)
 
 	return servers{
 		http: httpServer,
@@ -104,11 +104,11 @@ func Run(cfg *config.Config) {
 	}
 	defer redisClient.Close()
 
-	sessionBlacklistRepo := cacheSessionBlacklistRepo.New(redisClient)
+	sessionRepo := cacheSessionRepo.New(redisClient)
 
 	m := initMetrics(cfg)
-	uc := initUseCases(pg, jwtManager, sessionBlacklistRepo)
-	s := initServers(cfg, pg, redisClient, uc, jwtManager, sessionBlacklistRepo, m, l)
+	uc := initUseCases(pg, jwtManager, sessionRepo)
+	s := initServers(cfg, pg, redisClient, uc, jwtManager, sessionRepo, m, l)
 
 	s.startServers()
 

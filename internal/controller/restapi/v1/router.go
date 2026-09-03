@@ -11,7 +11,7 @@ import (
 )
 
 // NewRoutes registers public and protected version 1 API routes.
-func NewRoutes(apiV1Group *gin.RouterGroup, u usecase.User, jwtManager *jwt.Manager, sessionBlacklistRepo repo.SessionBlacklistRepo, l logger.Interface) {
+func NewRoutes(apiV1Group *gin.RouterGroup, u usecase.User, jwtManager *jwt.Manager, sessionRepo repo.SessionRepo, l logger.Interface) {
 	r := &V1{
 		u: u,
 		l: l,
@@ -26,7 +26,7 @@ func NewRoutes(apiV1Group *gin.RouterGroup, u usecase.User, jwtManager *jwt.Mana
 	}
 
 	// Register routes that require authentication.
-	protected := apiV1Group.Group("", middleware.Auth(jwtManager, sessionBlacklistRepo))
+	protected := apiV1Group.Group("", middleware.Auth(jwtManager, sessionRepo))
 
 	protectedAuthGroup := protected.Group("/auth")
 	{

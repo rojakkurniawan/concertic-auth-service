@@ -55,7 +55,7 @@ func (r *V1) getUserByID(ctx *gin.Context) {
 // @Produce     json
 // @Param       page   query int    false "Page number"
 // @Param       limit  query int    false "Page size"
-// @Param       search query string false "Search email"
+// @Param       search query string false "Search email or full name"
 // @Param       role   query string false "Filter by role"
 // @Success     200 {object} response.UserListResponse
 // @Failure     400 {object} response.Error

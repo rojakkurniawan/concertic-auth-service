@@ -24,23 +24,24 @@ const (
 
 // UseCase implements user registration, authentication, and retrieval operations.
 type UseCase struct {
-	repo                 repo.UserRepo
-	sessionBlacklistRepo repo.SessionBlacklistRepo
-	jwt                  *jwt.Manager
+	repo        repo.UserRepo
+	sessionRepo repo.SessionRepo
+	jwt         *jwt.Manager
 }
 
 // New creates a user use case with its repository and token dependencies.
-func New(r repo.UserRepo, sessionBlacklistRepo repo.SessionBlacklistRepo, jwtManager *jwt.Manager) usecase.User {
+func New(r repo.UserRepo, sessionRepo repo.SessionRepo, jwtManager *jwt.Manager) usecase.User {
 	return &UseCase{
-		repo:                 r,
-		sessionBlacklistRepo: sessionBlacklistRepo,
-		jwt:                  jwtManager,
+		repo:        r,
+		sessionRepo: sessionRepo,
+		jwt:         jwtManager,
 	}
 }
 
 // Register creates a user with normalized identity fields and a hashed password.
-func (uc *UseCase) Register(ctx context.Context, email string, password string) (entity.User, error) {
+func (uc *UseCase) Register(ctx context.Context, email string, fullName string, password string) (entity.User, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
+	fullName = strings.TrimSpace(fullName)
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
@@ -52,6 +53,7 @@ func (uc *UseCase) Register(ctx context.Context, email string, password string) 
 	user := entity.User{
 		ID:           uuid.New().String(),
 		Email:        email,
+		FullName:     fullName,
 		PasswordHash: string(hash),
 		Role:         entity.RoleUser,
 		CreatedAt:    now,
@@ -141,9 +143,9 @@ func (uc *UseCase) Refresh(ctx context.Context, rawRefreshToken string) (entity.
 		return entity.AuthToken{}, entity.ErrInvalidRefreshToken
 	}
 
-	stored, err := uc.sessionBlacklistRepo.StoreOnce(ctx, refreshIdentity.SessionID, refreshTokenTTL)
+	stored, err := uc.sessionRepo.BlacklistOnce(ctx, refreshIdentity.SessionID, refreshTokenTTL)
 	if err != nil {
-		return entity.AuthToken{}, fmt.Errorf("user.UseCase.Refresh: uc.sessionBlacklistRepo.StoreOnce: %w", err)
+		return entity.AuthToken{}, fmt.Errorf("user.UseCase.Refresh: uc.sessionRepo.BlacklistOnce: %w", err)
 	}
 
 	if !stored {
@@ -165,8 +167,8 @@ func (uc *UseCase) Logout(ctx context.Context, sessionID string) error {
 		return entity.ErrInvalidAccessToken
 	}
 
-	if err := uc.sessionBlacklistRepo.Store(ctx, sessionID, uc.jwt.RefreshTokenExpiry()); err != nil {
-		return fmt.Errorf("user.UseCase.Logout: uc.sessionBlacklistRepo.Store: %w", err)
+	if err := uc.sessionRepo.Blacklist(ctx, sessionID, uc.jwt.RefreshTokenExpiry()); err != nil {
+		return fmt.Errorf("user.UseCase.Logout: uc.sessionRepo.Blacklist: %w", err)
 	}
 
 	return nil
@@ -182,11 +184,12 @@ func (uc *UseCase) GetUser(ctx context.Context, userID string) (entity.User, err
 	return user, nil
 }
 
-// UpdateProfile updates the current user's email.
-func (uc *UseCase) UpdateProfile(ctx context.Context, userID, email string) (entity.User, error) {
+// UpdateProfile updates the current user's email and/or full name.
+func (uc *UseCase) UpdateProfile(ctx context.Context, userID, email, fullName string) (entity.User, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
+	fullName = strings.TrimSpace(fullName)
 
-	if email == "" {
+	if email == "" && fullName == "" {
 		return entity.User{}, entity.ErrInvalidRequest
 	}
 
@@ -195,7 +198,14 @@ func (uc *UseCase) UpdateProfile(ctx context.Context, userID, email string) (ent
 		return entity.User{}, fmt.Errorf("user.UseCase.UpdateProfile: uc.repo.GetByID: %w", err)
 	}
 
-	user.Email = email
+	if email != "" {
+		user.Email = email
+	}
+
+	if fullName != "" {
+		user.FullName = fullName
+	}
+
 	user.UpdatedAt = time.Now().UTC()
 
 	if err := uc.repo.Update(ctx, &user); err != nil {
