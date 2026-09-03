@@ -115,15 +115,6 @@ func (uc *UseCase) Refresh(ctx context.Context, rawRefreshToken string) (entity.
 		return entity.AuthToken{}, entity.ErrInvalidRefreshToken
 	}
 
-	blacklisted, err := uc.sessionBlacklistRepo.Exists(ctx, refreshIdentity.SessionID)
-	if err != nil {
-		return entity.AuthToken{}, fmt.Errorf("user.UseCase.Refresh: uc.sessionBlacklistRepo.Exists: %w", err)
-	}
-
-	if blacklisted {
-		return entity.AuthToken{}, entity.ErrInvalidRefreshToken
-	}
-
 	user, err := uc.repo.GetByID(ctx, refreshIdentity.UserID)
 	if err != nil {
 		if errors.Is(err, entity.ErrUserNotFound) {
@@ -133,8 +124,6 @@ func (uc *UseCase) Refresh(ctx context.Context, rawRefreshToken string) (entity.
 		return entity.AuthToken{}, fmt.Errorf("user.UseCase.Refresh: uc.repo.GetByID: %w", err)
 	}
 
-	// A new session ID ensures that a newly generated refresh JWT cannot be
-	// identical to the previous token when rotation occurs within the same second.
 	sessionID := uuid.New().String()
 
 	accessToken, err := uc.jwt.GenerateAccessToken(user.ID, string(user.Role), sessionID)

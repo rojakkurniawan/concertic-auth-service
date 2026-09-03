@@ -17,4 +17,4 @@ INSERT INTO users (
 
 -- +goose Down
 DELETE FROM users
-WHERE email = 'admin@concertic.local';
+WHERE id = '33559015-6cbc-4bf4-9a6b-5b4bfba8b4cc';
