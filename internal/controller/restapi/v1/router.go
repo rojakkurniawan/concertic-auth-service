@@ -11,9 +11,10 @@ import (
 )
 
 // NewRoutes registers public and protected version 1 API routes.
-func NewRoutes(apiV1Group *gin.RouterGroup, u usecase.User, jwtManager *jwt.Manager, sessionRepo repo.SessionRepo, l logger.Interface) {
+func NewRoutes(apiV1Group *gin.RouterGroup, u usecase.User, o usecase.Organizer, jwtManager *jwt.Manager, sessionRepo repo.SessionRepo, l logger.Interface) {
 	r := &V1{
 		u: u,
+		o: o,
 		l: l,
 	}
 
@@ -40,10 +41,18 @@ func NewRoutes(apiV1Group *gin.RouterGroup, u usecase.User, jwtManager *jwt.Mana
 		userGroup.PATCH("/password", r.changePassword)
 	}
 
+	organizerGroup := protected.Group("/organizer", middleware.RequireRoles(entity.RoleOrganizer))
+	{
+		organizerGroup.GET("/profile", r.getOwnOrganizerProfile)
+		organizerGroup.PATCH("/profile", r.updateOwnOrganizerProfile)
+	}
+
 	adminGroup := protected.Group("/admin", middleware.RequireRoles(entity.RoleAdmin))
 	{
 		adminGroup.GET("/users", r.listUsers)
 		adminGroup.GET("/users/:userID", r.getUserByID)
 		adminGroup.PATCH("/users/:userID/role", r.updateUserRole)
+		adminGroup.GET("/users/:userID/organizer-profile", r.getOrganizerProfileByUserID)
+		adminGroup.PATCH("/users/:userID/organizer-profile", r.updateOrganizerProfileByUserID)
 	}
 }

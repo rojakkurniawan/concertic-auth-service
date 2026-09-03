@@ -9,6 +9,7 @@ const (
 	CodeInvalidCredentials         = "INVALID_CREDENTIALS"
 	CodeUserAlreadyExists          = "USER_ALREADY_EXISTS"
 	CodeUserNotFound               = "USER_NOT_FOUND"
+	CodeOrganizerProfileNotFound   = "ORGANIZER_PROFILE_NOT_FOUND"
 	CodeInternalError              = "INTERNAL_ERROR"
 	CodeAuthorizationRequired      = "AUTHORIZATION_REQUIRED"
 	CodeInvalidAuthorizationHeader = "INVALID_AUTHORIZATION_HEADER"

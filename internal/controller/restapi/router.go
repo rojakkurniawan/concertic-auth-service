@@ -24,7 +24,7 @@ import (
 //	@servers.url					http://localhost:8080/v1
 //	@servers.description			Local development server
 //	@securityDefinitions.bearerauth	BearerAuth
-func NewRouter(app *gin.Engine, u usecase.User, healthCheckers []HealthChecker, jwtManager *jwt.Manager, sessionRepo repo.SessionRepo, m *metrics.Metrics, swaggerEnabled bool, l logger.Interface) {
+func NewRouter(app *gin.Engine, u usecase.User, o usecase.Organizer, healthCheckers []HealthChecker, jwtManager *jwt.Manager, sessionRepo repo.SessionRepo, m *metrics.Metrics, swaggerEnabled bool, l logger.Interface) {
 	app.Use(middleware.RequestID())
 
 	app.Use(ginlogger.SetLogger(
@@ -64,6 +64,6 @@ func NewRouter(app *gin.Engine, u usecase.User, healthCheckers []HealthChecker, 
 	// Register versioned API routes.
 	apiV1Group := app.Group("/v1")
 	{
-		v1.NewRoutes(apiV1Group, u, jwtManager, sessionRepo, l)
+		v1.NewRoutes(apiV1Group, u, o, jwtManager, sessionRepo, l)
 	}
 }

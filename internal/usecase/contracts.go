@@ -20,4 +20,12 @@ type (
 		UpdateRole(ctx context.Context, userID, role string) (entity.User, error)
 		ListUsers(ctx context.Context, page, limit int, search, role string) (entity.UserList, error)
 	}
+
+	// Organizer defines business operations for organizer brand profiles.
+	Organizer interface {
+		GetOwnProfile(ctx context.Context, userID string) (entity.OrganizerProfile, error)
+		UpdateOwnProfile(ctx context.Context, userID string, update entity.OrganizerProfileUpdate) (entity.OrganizerProfile, error)
+		GetProfile(ctx context.Context, userID string) (entity.OrganizerProfile, error)
+		UpdateProfile(ctx context.Context, userID string, update entity.OrganizerProfileUpdate) (entity.OrganizerProfile, error)
+	}
 )

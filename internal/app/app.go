@@ -10,8 +10,10 @@ import (
 	"github.com/rojakkurniawan/concertic-auth-service/internal/controller/restapi"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/repo"
 	cacheSessionRepo "github.com/rojakkurniawan/concertic-auth-service/internal/repo/cache/session"
+	persistOrganizerProfileRepo "github.com/rojakkurniawan/concertic-auth-service/internal/repo/persistent/organizerprofile"
 	persistUserRepo "github.com/rojakkurniawan/concertic-auth-service/internal/repo/persistent/user"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/usecase"
+	"github.com/rojakkurniawan/concertic-auth-service/internal/usecase/organizer"
 	"github.com/rojakkurniawan/concertic-auth-service/internal/usecase/user"
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/httpserver"
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/jwt"
@@ -22,7 +24,8 @@ import (
 )
 
 type useCases struct {
-	user usecase.User
+	user      usecase.User
+	organizer usecase.Organizer
 }
 
 type servers struct {
@@ -39,9 +42,11 @@ func initMetrics(cfg *config.Config) *metrics.Metrics {
 
 func initUseCases(pg *postgres.Postgres, jwtManager *jwt.Manager, sessionRepo repo.SessionRepo) useCases {
 	userRepo := persistUserRepo.New(pg)
+	organizerProfileRepo := persistOrganizerProfileRepo.New(pg)
 
 	return useCases{
-		user: user.New(userRepo, sessionRepo, jwtManager),
+		user:      user.New(userRepo, sessionRepo, organizerProfileRepo, pg, jwtManager),
+		organizer: organizer.New(userRepo, organizerProfileRepo),
 	}
 }
 
@@ -50,7 +55,7 @@ func initServers(cfg *config.Config, pg *postgres.Postgres, redisClient *redis.R
 
 	healthCheckers := []restapi.HealthChecker{pg, redisClient}
 
-	restapi.NewRouter(httpServer.App, uc.user, healthCheckers, jwtManager, sessionRepo, m, cfg.Swagger.Enabled, l)
+	restapi.NewRouter(httpServer.App, uc.user, uc.organizer, healthCheckers, jwtManager, sessionRepo, m, cfg.Swagger.Enabled, l)
 
 	return servers{
 		http: httpServer,

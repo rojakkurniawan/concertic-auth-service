@@ -74,6 +74,12 @@ func validationMessage(field string, validationError validator.FieldError) strin
 	case "oneof":
 		return fmt.Sprintf("%s must be one of: %s", field, strings.ReplaceAll(validationError.Param(), " ", ", "))
 
+	case "url":
+		return fmt.Sprintf("%s must be a valid URL", field)
+
+	case "excludesall":
+		return fmt.Sprintf("%s must be a username, not a URL", field)
+
 	default:
 		return fmt.Sprintf("%s is invalid", field)
 	}

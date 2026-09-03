@@ -24,17 +24,21 @@ const (
 
 // UseCase implements user registration, authentication, and retrieval operations.
 type UseCase struct {
-	repo        repo.UserRepo
-	sessionRepo repo.SessionRepo
-	jwt         *jwt.Manager
+	repo          repo.UserRepo
+	sessionRepo   repo.SessionRepo
+	organizerRepo repo.OrganizerProfileRepo
+	transactor    repo.Transactor
+	jwt           *jwt.Manager
 }
 
 // New creates a user use case with its repository and token dependencies.
-func New(r repo.UserRepo, sessionRepo repo.SessionRepo, jwtManager *jwt.Manager) usecase.User {
+func New(r repo.UserRepo, sessionRepo repo.SessionRepo, organizerRepo repo.OrganizerProfileRepo, transactor repo.Transactor, jwtManager *jwt.Manager) usecase.User {
 	return &UseCase{
-		repo:        r,
-		sessionRepo: sessionRepo,
-		jwt:         jwtManager,
+		repo:          r,
+		sessionRepo:   sessionRepo,
+		organizerRepo: organizerRepo,
+		transactor:    transactor,
+		jwt:           jwtManager,
 	}
 }
 
@@ -253,11 +257,31 @@ func (uc *UseCase) UpdateRole(ctx context.Context, userID, role string) (entity.
 		return entity.User{}, fmt.Errorf("user.UseCase.UpdateRole: uc.repo.GetByID: %w", err)
 	}
 
+	previousRole := user.Role
 	user.Role = assignedRole
 	user.UpdatedAt = time.Now().UTC()
 
-	if err := uc.repo.Update(ctx, &user); err != nil {
-		return entity.User{}, fmt.Errorf("user.UseCase.UpdateRole: uc.repo.Update: %w", err)
+	err = uc.transactor.WithinTransaction(ctx, func(ctx context.Context) error {
+		if err := uc.repo.Update(ctx, &user); err != nil {
+			return fmt.Errorf("uc.repo.Update: %w", err)
+		}
+
+		if previousRole == entity.RoleOrganizer && assignedRole != entity.RoleOrganizer {
+			if err := uc.organizerRepo.SoftDeleteByUserID(ctx, user.ID); err != nil {
+				return fmt.Errorf("uc.organizerRepo.SoftDeleteByUserID: %w", err)
+			}
+		}
+
+		if previousRole != entity.RoleOrganizer && assignedRole == entity.RoleOrganizer {
+			if err := uc.organizerRepo.RestoreByUserID(ctx, user.ID); err != nil {
+				return fmt.Errorf("uc.organizerRepo.RestoreByUserID: %w", err)
+			}
+		}
+
+		return nil
+	})
+	if err != nil {
+		return entity.User{}, fmt.Errorf("user.UseCase.UpdateRole: %w", err)
 	}
 
 	return user, nil

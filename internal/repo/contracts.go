@@ -23,4 +23,18 @@ type (
 		Blacklist(ctx context.Context, sessionID string, ttl time.Duration) error
 		BlacklistOnce(ctx context.Context, sessionID string, ttl time.Duration) (bool, error)
 	}
+
+	// OrganizerProfileRepo defines persistence operations for organizer profiles.
+	OrganizerProfileRepo interface {
+		Store(ctx context.Context, profile *entity.OrganizerProfile) error
+		Update(ctx context.Context, profile *entity.OrganizerProfile) error
+		GetByUserID(ctx context.Context, userID string) (entity.OrganizerProfile, error)
+		SoftDeleteByUserID(ctx context.Context, userID string) error
+		RestoreByUserID(ctx context.Context, userID string) error
+	}
+
+	// Transactor runs a function inside a single database transaction.
+	Transactor interface {
+		WithinTransaction(ctx context.Context, fn func(ctx context.Context) error) error
+	}
 )

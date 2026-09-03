@@ -8,5 +8,6 @@ import (
 // V1 provides handlers for version 1 of the REST API.
 type V1 struct {
 	u usecase.User
+	o usecase.Organizer
 	l logger.Interface
 }

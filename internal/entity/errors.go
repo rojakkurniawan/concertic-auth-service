@@ -20,4 +20,32 @@ var (
 
 	// ErrInvalidRefreshToken indicates that a refresh token is invalid, expired, or revoked.
 	ErrInvalidRefreshToken = errors.New("invalid refresh token")
+
+	// ErrForbidden indicates that the caller is not allowed to perform the operation.
+	ErrForbidden = errors.New("forbidden")
+
+	// ErrOrganizerProfileNotFound indicates that the organizer profile does not exist.
+	ErrOrganizerProfileNotFound = errors.New("organizer profile not found")
 )
+
+// InvalidRequestError is an ErrInvalidRequest with a client-safe reason.
+type InvalidRequestError struct {
+	Reason string
+}
+
+func (e InvalidRequestError) Error() string {
+	if e.Reason == "" {
+		return ErrInvalidRequest.Error()
+	}
+
+	return e.Reason
+}
+
+func (e InvalidRequestError) Unwrap() error {
+	return ErrInvalidRequest
+}
+
+// InvalidRequest returns an ErrInvalidRequest annotated with a client-safe reason.
+func InvalidRequest(reason string) error {
+	return InvalidRequestError{Reason: reason}
+}
