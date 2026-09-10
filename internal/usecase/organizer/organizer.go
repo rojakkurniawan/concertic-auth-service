@@ -49,10 +49,6 @@ func (uc *UseCase) GetOwnProfile(ctx context.Context, userID string) (entity.Org
 		return entity.OrganizerProfile{}, fmt.Errorf("organizer.UseCase.GetOwnProfile: uc.profiles.GetByUserID: %w", err)
 	}
 
-	if profile.DeletedAt != nil {
-		return entity.OrganizerProfile{}, entity.ErrOrganizerProfileNotFound
-	}
-
 	return profile, nil
 }
 
@@ -66,7 +62,7 @@ func (uc *UseCase) UpdateOwnProfile(ctx context.Context, userID string, update e
 	return profile, nil
 }
 
-// GetProfile returns an organizer profile for administration, including soft-deleted rows.
+// GetProfile returns an organizer profile for administration, excluding archived profiles.
 func (uc *UseCase) GetProfile(ctx context.Context, userID string) (entity.OrganizerProfile, error) {
 	if _, err := uc.users.GetByID(ctx, userID); err != nil {
 		if errors.Is(err, entity.ErrUserNotFound) {
@@ -196,7 +192,6 @@ func (uc *UseCase) updateProfile(ctx context.Context, userID string, update enti
 		return profile, nil
 	}
 
-	profile.DeletedAt = nil
 	profile.UpdatedAt = now
 	applyUpdate(&profile, update)
 

@@ -45,7 +45,7 @@ func initUseCases(pg *postgres.Postgres, jwtManager *jwt.Manager, sessionRepo re
 	organizerProfileRepo := persistOrganizerProfileRepo.New(pg)
 
 	return useCases{
-		user:      user.New(userRepo, sessionRepo, organizerProfileRepo, pg, jwtManager),
+		user:      user.New(userRepo, sessionRepo, jwtManager),
 		organizer: organizer.New(userRepo, organizerProfileRepo),
 	}
 }
