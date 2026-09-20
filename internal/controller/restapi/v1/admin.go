@@ -75,7 +75,13 @@ func (r *V1) listUsers(ctx *gin.Context) {
 	list, err := r.u.ListUsers(ctx.Request.Context(), query.Page, query.Limit, query.Search, query.Role)
 	if err != nil {
 		if errors.Is(err, entity.ErrInvalidRequest) {
-			errorResponse(ctx, http.StatusBadRequest, response.CodeInvalidRequest, "invalid role filter")
+			message := "invalid request"
+			var invalid entity.InvalidRequestError
+			if errors.As(err, &invalid) && invalid.Reason != "" {
+				message = invalid.Reason
+			}
+
+			errorResponse(ctx, http.StatusBadRequest, response.CodeInvalidRequest, message)
 			return
 		}
 
@@ -121,7 +127,13 @@ func (r *V1) updateUserRole(ctx *gin.Context) {
 	user, err := r.u.UpdateRole(ctx.Request.Context(), userID, body.Role)
 	if err != nil {
 		if errors.Is(err, entity.ErrInvalidRequest) {
-			errorResponse(ctx, http.StatusBadRequest, response.CodeInvalidRequest, "invalid role")
+			message := "invalid request"
+			var invalid entity.InvalidRequestError
+			if errors.As(err, &invalid) && invalid.Reason != "" {
+				message = invalid.Reason
+			}
+
+			errorResponse(ctx, http.StatusBadRequest, response.CodeInvalidRequest, message)
 			return
 		}
 

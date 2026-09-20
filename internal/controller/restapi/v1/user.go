@@ -76,7 +76,13 @@ func (r *V1) updateProfile(ctx *gin.Context) {
 	user, err := r.u.UpdateProfile(ctx.Request.Context(), identity.UserID, body.Email, body.FullName)
 	if err != nil {
 		if errors.Is(err, entity.ErrInvalidRequest) {
-			errorResponse(ctx, http.StatusBadRequest, response.CodeInvalidRequest, "email or full_name is required")
+			message := "invalid request"
+			var invalid entity.InvalidRequestError
+			if errors.As(err, &invalid) && invalid.Reason != "" {
+				message = invalid.Reason
+			}
+
+			errorResponse(ctx, http.StatusBadRequest, response.CodeInvalidRequest, message)
 			return
 		}
 

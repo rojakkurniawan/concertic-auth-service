@@ -190,7 +190,7 @@ func (uc *UseCase) UpdateProfile(ctx context.Context, userID, email, fullName st
 	fullName = strings.TrimSpace(fullName)
 
 	if email == "" && fullName == "" {
-		return entity.User{}, entity.ErrInvalidRequest
+		return entity.User{}, entity.InvalidRequest("email or full_name is required")
 	}
 
 	user, err := uc.repo.GetByID(ctx, userID)
@@ -245,7 +245,7 @@ func (uc *UseCase) ChangePassword(ctx context.Context, userID, currentPassword, 
 func (uc *UseCase) UpdateRole(ctx context.Context, userID, role string) (entity.User, error) {
 	assignedRole := entity.Role(strings.TrimSpace(strings.ToLower(role)))
 	if !assignedRole.Valid() {
-		return entity.User{}, entity.ErrInvalidRequest
+		return entity.User{}, entity.InvalidRequest("invalid role")
 	}
 
 	user, err := uc.repo.GetByID(ctx, userID)
@@ -280,7 +280,7 @@ func (uc *UseCase) ListUsers(ctx context.Context, page, limit int, search, role 
 	search = strings.TrimSpace(search)
 	assignedRole := entity.Role(strings.TrimSpace(strings.ToLower(role)))
 	if role != "" && !assignedRole.Valid() {
-		return entity.UserList{}, entity.ErrInvalidRequest
+		return entity.UserList{}, entity.InvalidRequest("invalid role filter")
 	}
 
 	offset := uint64((page - 1) * limit)
