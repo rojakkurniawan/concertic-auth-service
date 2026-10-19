@@ -107,6 +107,40 @@ func (r *V1) updateOwnOrganizerProfile(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, response.NewOrganizerProfileResponse(profile))
 }
 
+// @Summary     Get public organizer profile
+// @Description Get a public organizer brand profile by user ID
+// @ID          get-public-organizer-profile
+// @Tags        Organizer
+// @Produce     json
+// @Param       userID path string true "Organizer user ID"
+// @Success     200 {object} response.OrganizerProfileResponse
+// @Failure     400 {object} response.Error
+// @Failure     404 {object} response.Error
+// @Failure     500 {object} response.Error
+// @Router      /organizers/{userID} [get]
+func (r *V1) getPublicOrganizerProfile(ctx *gin.Context) {
+	userID := ctx.Param("userID")
+
+	if err := uuid.Validate(userID); err != nil {
+		errorResponse(ctx, http.StatusBadRequest, response.CodeInvalidRequest, "invalid user ID")
+		return
+	}
+
+	profile, err := r.o.GetProfile(ctx.Request.Context(), userID)
+	if err != nil {
+		if errors.Is(err, entity.ErrUserNotFound) || errors.Is(err, entity.ErrOrganizerProfileNotFound) {
+			errorResponse(ctx, http.StatusNotFound, response.CodeOrganizerProfileNotFound, "organizer profile not found")
+			return
+		}
+
+		r.l.Error(err, "v1.V1.getPublicOrganizerProfile: r.o.GetProfile")
+		errorResponse(ctx, http.StatusInternalServerError, response.CodeInternalError, "internal server error")
+		return
+	}
+
+	ctx.JSON(http.StatusOK, response.NewOrganizerProfileResponse(profile))
+}
+
 // @Summary     Get organizer profile by user ID
 // @Description Get an organizer profile for administration
 // @ID          admin-get-organizer-profile

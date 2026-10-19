@@ -26,6 +26,11 @@ func NewRoutes(apiV1Group *gin.RouterGroup, u usecase.User, o usecase.Organizer,
 		authGroup.POST("/refresh", r.refresh)
 	}
 
+	organizersGroup := apiV1Group.Group("/organizers")
+	{
+		organizersGroup.GET("/:userID", r.getPublicOrganizerProfile)
+	}
+
 	// Register routes that require authentication.
 	protected := apiV1Group.Group("", middleware.Auth(jwtManager, sessionRepo))
 

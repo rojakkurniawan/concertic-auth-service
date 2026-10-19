@@ -12,8 +12,6 @@ import (
 	"github.com/rojakkurniawan/concertic-auth-service/pkg/postgres"
 )
 
-const _profileColumns = "id, user_id, organizer_name, instagram, twitter, tiktok, website, created_at, updated_at"
-
 // Repo implements organizer profile persistence using PostgreSQL.
 type Repo struct {
 	*postgres.Postgres
@@ -71,42 +69,20 @@ func (r *Repo) Update(ctx context.Context, profile *entity.OrganizerProfile) err
 
 // GetByUserID returns the organizer profile of a user, excluding archived rows.
 func (r *Repo) GetByUserID(ctx context.Context, userID string) (entity.OrganizerProfile, error) {
-	query, args, err := r.Builder.Select(_profileColumns).
-		From("organizer_profiles").
-		Where(sq.Eq{"user_id": userID, "deleted_at": nil}).
-		ToSql()
+	query, args, err := r.Builder.Select("id", "user_id", "organizer_name", "instagram", "twitter", "tiktok", "website", "created_at", "updated_at").From("organizer_profiles").Where(sq.Eq{"user_id": userID, "deleted_at": nil}).ToSql()
 	if err != nil {
 		return entity.OrganizerProfile{}, fmt.Errorf("organizerprofile.Repo.GetByUserID: r.Builder.Select.ToSql: %w", err)
 	}
 
-	profile, err := r.scanProfile(ctx, query, args)
-	if err != nil {
-		return entity.OrganizerProfile{}, fmt.Errorf("organizerprofile.Repo.GetByUserID: %w", err)
-	}
-
-	return profile, nil
-}
-
-func (r *Repo) scanProfile(ctx context.Context, query string, args []any) (entity.OrganizerProfile, error) {
 	var profile entity.OrganizerProfile
 
-	err := r.Pool.QueryRow(ctx, query, args...).Scan(
-		&profile.ID,
-		&profile.UserID,
-		&profile.OrganizerName,
-		&profile.Instagram,
-		&profile.Twitter,
-		&profile.TikTok,
-		&profile.Website,
-		&profile.CreatedAt,
-		&profile.UpdatedAt,
-	)
+	err = r.Pool.QueryRow(ctx, query, args...).Scan(&profile.ID, &profile.UserID, &profile.OrganizerName, &profile.Instagram, &profile.Twitter, &profile.TikTok, &profile.Website, &profile.CreatedAt, &profile.UpdatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return entity.OrganizerProfile{}, entity.ErrOrganizerProfileNotFound
 		}
 
-		return entity.OrganizerProfile{}, fmt.Errorf("organizerprofile.Repo.scanProfile: r.Pool.QueryRow.Scan: %w", err)
+		return entity.OrganizerProfile{}, fmt.Errorf("organizerprofile.Repo.GetByUserID: r.Pool.QueryRow.Scan: %w", err)
 	}
 
 	return profile, nil

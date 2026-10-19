@@ -748,6 +748,45 @@ paths:
       summary: Update organizer profile
       tags:
       - Organizer
+  /organizers/{userID}:
+    get:
+      description: Get a public organizer brand profile by user ID
+      operationId: get-public-organizer-profile
+      parameters:
+      - description: Organizer user ID
+        in: path
+        name: userID
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.OrganizerProfileResponse'
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Bad Request
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/v1.Error'
+          description: Internal Server Error
+      summary: Get public organizer profile
+      tags:
+      - Organizer
   /user/password:
     patch:
       description: Change the current user's password
