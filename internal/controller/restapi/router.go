@@ -16,7 +16,6 @@ import (
 )
 
 // NewRouter configures middleware, operational endpoints, and API routes.
-// Swagger specification metadata:
 //
 //	@title							Concertic Auth Service API
 //	@version						1.0
