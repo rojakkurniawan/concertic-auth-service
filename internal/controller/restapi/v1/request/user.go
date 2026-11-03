@@ -26,7 +26,7 @@ type UpdateProfile struct {
 
 // ChangePassword contains the current password and the replacement password.
 type ChangePassword struct {
-	CurrentPassword string `json:"current_password" binding:"required,max=72"                    examples:"secret123"`
+	CurrentPassword string `json:"current_password" binding:"required,max=72"                               examples:"secret123"`
 	NewPassword     string `json:"new_password"     binding:"required,min=8,max=72,nefield=CurrentPassword" examples:"newsecret123"`
 } // @name v1.ChangePassword
 

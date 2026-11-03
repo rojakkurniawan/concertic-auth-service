@@ -12,7 +12,6 @@ CREATE TABLE organizer_profiles (
     deleted_at TIMESTAMPTZ
 );
 
--- A user keeps at most one active profile; soft-deleted rows are retained as archives.
 CREATE UNIQUE INDEX organizer_profiles_user_id_active_idx
     ON organizer_profiles (user_id)
     WHERE deleted_at IS NULL;
