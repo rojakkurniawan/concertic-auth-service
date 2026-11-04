@@ -4,35 +4,16 @@ REST API untuk autentikasi dan pengelolaan user Concertic menggunakan Go, Gin, P
 
 ## Features
 
-- User registration dan login
-- JWT access dan refresh token
-- Refresh token rotation
-- Redis token blacklist
-- Role-based authorization
-- User profile
-- Password hashing dengan bcrypt
-- Request validation
-- Health dan readiness probe
-- Prometheus metrics
-- OpenAPI documentation
-- Docker support
+- Registrasi, login, dan profil user
+- JWT access dan refresh token, dengan rotasi refresh token
+- Blacklist token di Redis dan otorisasi berbasis role
+- Health probe, Prometheus metrics, dan dokumentasi OpenAPI
 
 ## Tech Stack
 
-- Go
-- Gin
-- PostgreSQL
-- Redis
-- pgx
-- JWT
-- Goose
-- Zerolog
-- Prometheus
-- Docker
+Go, Gin, PostgreSQL, Redis, pgx, JWT, Goose, Zerolog, Prometheus, Docker.
 
 ## Requirements
-
-Pastikan tools berikut sudah tersedia:
 
 - Go
 - Docker dan Docker Compose
@@ -40,128 +21,83 @@ Pastikan tools berikut sudah tersedia:
 
 ## Environment Configuration
 
-Salin `.env.example` menjadi `.env`:
-
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Konfigurasi utama:
-
-```env
-APP_NAME=concertic-auth-service
-APP_VERSION=1.0.0
-
-GIN_MODE=debug
-HTTP_PORT=8080
-
-LOG_LEVEL=debug
-
-PG_URL=postgres://concertic:concertic@localhost:5432/concertic_auth?sslmode=disable
-PG_POOL_MAX=5
-PG_TIMEZONE=UTC
-
-REDIS_URL=redis://localhost:6379/0
-REDIS_POOL_MAX=10
-
-JWT_SECRET=replace-with-random-secret-at-least-32-characters
-JWT_ACCESS_TOKEN_EXPIRY=15m
-JWT_REFRESH_TOKEN_EXPIRY=168h
-
-METRICS_ENABLED=true
-SWAGGER_ENABLED=true
-
-GOOSE_DRIVER=postgres
-GOOSE_DBSTRING=postgres://concertic:concertic@localhost:5432/concertic_auth?sslmode=disable
-GOOSE_MIGRATION_DIR=./migrations
-GOOSE_TABLE=goose_db_version
-```
-
-Gunakan `JWT_SECRET` acak dengan panjang minimal 32 karakter. Jangan commit file `.env`.
+Isi environment mengikuti `.env.example`.
+Ganti `JWT_SECRET` dengan string acak minimal 32 karakter.
 
 ## Running with Docker
 
-Jalankan seluruh service:
-
 ```powershell
 make compose-up
-```
-
-Lihat status container:
-
-```powershell
 make compose-ps
-```
-
-Lihat log:
-
-```powershell
 make compose-logs
-```
-
-Hentikan seluruh service:
-
-```powershell
 make compose-down
 ```
 
-Aplikasi tersedia di:
-
-```text
-http://localhost:8080
-```
+Aplikasi tersedia di [http://localhost:8080](http://localhost:8080).
 
 ## Running Locally
 
-Jalankan PostgreSQL dan Redis:
-
 ```powershell
 make compose-up-deps
-```
-
-Jalankan migration:
-
-```powershell
 make migrate-up
-```
-
-Jalankan aplikasi:
-
-```powershell
 make run
 ```
 
 ## Development Commands
 
-Format source code:
-
 ```powershell
 make format
-```
-
-Rapikan dependencies:
-
-```powershell
 make deps
-```
-
-Build aplikasi:
-
-```powershell
 make build
-```
-
-Generate OpenAPI:
-
-```powershell
 make openapi
 ```
 
+## API Endpoints
+
+Publik:
+
+| Method | Path | Keterangan |
+| --- | --- | --- |
+| POST | `/v1/auth/register` | Mendaftarkan user baru |
+| POST | `/v1/auth/login` | Login dan menerbitkan access serta refresh token |
+| POST | `/v1/auth/refresh` | Menukar refresh token dengan pasangan token baru |
+| GET | `/v1/organizers/:userID` | Profil publik organizer |
+
+Memerlukan `Authorization: Bearer <access_token>`:
+
+| Method | Path | Keterangan |
+| --- | --- | --- |
+| POST | `/v1/auth/logout` | Mencabut sesi dan memasukkan token ke blacklist |
+| GET | `/v1/user/profile` | Profil user yang sedang login |
+| PATCH | `/v1/user/profile` | Mengubah profil user |
+| PATCH | `/v1/user/password` | Mengubah password |
+
+Role `organizer`:
+
+| Method | Path | Keterangan |
+| --- | --- | --- |
+| GET | `/v1/organizer/profile` | Profil organizer milik user yang login |
+| PATCH | `/v1/organizer/profile` | Mengubah profil organizer milik sendiri |
+
+Role `admin`:
+
+| Method | Path | Keterangan |
+| --- | --- | --- |
+| GET | `/v1/admin/users` | Daftar user |
+| GET | `/v1/admin/users/:userID` | Detail satu user |
+| PATCH | `/v1/admin/users/:userID/role` | Mengubah role user |
+| GET | `/v1/admin/users/:userID/organizer-profile` | Profil organizer milik user tersebut |
+| PATCH | `/v1/admin/users/:userID/organizer-profile` | Mengubah profil organizer milik user tersebut |
+
 ## Health Check
 
-```text
-GET /healthz
-GET /readyz
-```
-
-`/healthz` memeriksa status aplikasi, sedangkan `/readyz` memeriksa koneksi PostgreSQL dan Redis.
+| Method | Path       | Keterangan                           |
+| ------ | ---------- | ------------------------------------ |
+| GET    | `/healthz` | Proses aplikasi hidup                |
+| GET    | `/readyz`  | PostgreSQL dan Redis dapat dihubungi |
+| GET    | `/metrics` | Metrik Prometheus, jika `METRICS_ENABLED=true` |
+| GET    | `/openapi.json` | Spesifikasi OpenAPI, jika `SWAGGER_ENABLED=true` |
