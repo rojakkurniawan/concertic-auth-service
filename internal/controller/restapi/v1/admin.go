@@ -24,7 +24,7 @@ import (
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /admin/users/{userID} [get]
+// @Router      /auth/admin/users/{userID} [get]
 func (r *V1) getUserByID(ctx *gin.Context) {
 	userID := ctx.Param("userID")
 
@@ -63,7 +63,7 @@ func (r *V1) getUserByID(ctx *gin.Context) {
 // @Failure     403 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /admin/users [get]
+// @Router      /auth/admin/users [get]
 func (r *V1) listUsers(ctx *gin.Context) {
 	var query request.ListUsers
 
@@ -108,7 +108,7 @@ func (r *V1) listUsers(ctx *gin.Context) {
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /admin/users/{userID}/role [patch]
+// @Router      /auth/admin/users/{userID}/role [patch]
 func (r *V1) updateUserRole(ctx *gin.Context) {
 	userID := ctx.Param("userID")
 

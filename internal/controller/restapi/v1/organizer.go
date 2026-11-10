@@ -23,7 +23,7 @@ import (
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /organizer/profile [get]
+// @Router      /auth/user/organizer [get]
 func (r *V1) getOwnOrganizerProfile(ctx *gin.Context) {
 	identity, exists := middleware.GetIdentity(ctx)
 	if !exists {
@@ -60,7 +60,7 @@ func (r *V1) getOwnOrganizerProfile(ctx *gin.Context) {
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /organizer/profile [patch]
+// @Router      /auth/user/organizer [patch]
 func (r *V1) updateOwnOrganizerProfile(ctx *gin.Context) {
 	identity, exists := middleware.GetIdentity(ctx)
 	if !exists {
@@ -117,7 +117,7 @@ func (r *V1) updateOwnOrganizerProfile(ctx *gin.Context) {
 // @Failure     400 {object} response.Error
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
-// @Router      /organizers/{userID} [get]
+// @Router      /auth/organizers/{userID} [get]
 func (r *V1) getPublicOrganizerProfile(ctx *gin.Context) {
 	userID := ctx.Param("userID")
 
@@ -154,7 +154,7 @@ func (r *V1) getPublicOrganizerProfile(ctx *gin.Context) {
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /admin/users/{userID}/organizer-profile [get]
+// @Router      /auth/admin/users/{userID}/organizer [get]
 func (r *V1) getOrganizerProfileByUserID(ctx *gin.Context) {
 	userID := ctx.Param("userID")
 
@@ -198,7 +198,7 @@ func (r *V1) getOrganizerProfileByUserID(ctx *gin.Context) {
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /admin/users/{userID}/organizer-profile [patch]
+// @Router      /auth/admin/users/{userID}/organizer [patch]
 func (r *V1) updateOrganizerProfileByUserID(ctx *gin.Context) {
 	userID := ctx.Param("userID")
 

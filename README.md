@@ -65,33 +65,33 @@ Publik:
 | POST | `/v1/auth/register` | Mendaftarkan user baru |
 | POST | `/v1/auth/login` | Login dan menerbitkan access serta refresh token |
 | POST | `/v1/auth/refresh` | Menukar refresh token dengan pasangan token baru |
-| GET | `/v1/organizers/:userID` | Profil publik organizer |
+| GET | `/v1/auth/organizers/:userID` | Profil publik organizer |
 
 Memerlukan `Authorization: Bearer <access_token>`:
 
 | Method | Path | Keterangan |
 | --- | --- | --- |
 | POST | `/v1/auth/logout` | Mencabut sesi dan memasukkan token ke blacklist |
-| GET | `/v1/user/profile` | Profil user yang sedang login |
-| PATCH | `/v1/user/profile` | Mengubah profil user |
-| PATCH | `/v1/user/password` | Mengubah password |
+| GET | `/v1/auth/user` | Profil user yang sedang login |
+| PATCH | `/v1/auth/user` | Mengubah profil user |
+| PATCH | `/v1/auth/user/password` | Mengubah password |
 
 Role `organizer`:
 
 | Method | Path | Keterangan |
 | --- | --- | --- |
-| GET | `/v1/organizer/profile` | Profil organizer milik user yang login |
-| PATCH | `/v1/organizer/profile` | Mengubah profil organizer milik sendiri |
+| GET | `/v1/auth/user/organizer` | Profil organizer milik user yang login |
+| PATCH | `/v1/auth/user/organizer` | Mengubah profil organizer milik sendiri |
 
 Role `admin`:
 
 | Method | Path | Keterangan |
 | --- | --- | --- |
-| GET | `/v1/admin/users` | Daftar user |
-| GET | `/v1/admin/users/:userID` | Detail satu user |
-| PATCH | `/v1/admin/users/:userID/role` | Mengubah role user |
-| GET | `/v1/admin/users/:userID/organizer-profile` | Profil organizer milik user tersebut |
-| PATCH | `/v1/admin/users/:userID/organizer-profile` | Mengubah profil organizer milik user tersebut |
+| GET | `/v1/auth/admin/users` | Daftar user |
+| GET | `/v1/auth/admin/users/:userID` | Detail satu user |
+| PATCH | `/v1/auth/admin/users/:userID/role` | Mengubah role user |
+| GET | `/v1/auth/admin/users/:userID/organizer` | Profil organizer milik user tersebut |
+| PATCH | `/v1/auth/admin/users/:userID/organizer` | Mengubah profil organizer milik user tersebut |
 
 ## Health Check
 

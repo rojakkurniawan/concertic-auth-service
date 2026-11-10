@@ -21,7 +21,7 @@ import (
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /user/profile [get]
+// @Router      /auth/user [get]
 func (r *V1) profile(ctx *gin.Context) {
 	identity, exists := middleware.GetIdentity(ctx)
 	if !exists {
@@ -58,7 +58,7 @@ func (r *V1) profile(ctx *gin.Context) {
 // @Failure     409 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /user/profile [patch]
+// @Router      /auth/user [patch]
 func (r *V1) updateProfile(ctx *gin.Context) {
 	identity, exists := middleware.GetIdentity(ctx)
 	if !exists {
@@ -117,7 +117,7 @@ func (r *V1) updateProfile(ctx *gin.Context) {
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
-// @Router      /user/password [patch]
+// @Router      /auth/user/password [patch]
 func (r *V1) changePassword(ctx *gin.Context) {
 	identity, exists := middleware.GetIdentity(ctx)
 	if !exists {

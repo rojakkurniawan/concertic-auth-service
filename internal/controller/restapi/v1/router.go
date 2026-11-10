@@ -18,46 +18,35 @@ func NewRoutes(apiV1Group *gin.RouterGroup, u usecase.User, o usecase.Organizer,
 		l: l,
 	}
 
-	// Register public authentication routes.
 	authGroup := apiV1Group.Group("/auth")
 	{
 		authGroup.POST("/register", r.register)
 		authGroup.POST("/login", r.login)
 		authGroup.POST("/refresh", r.refresh)
+		authGroup.GET("/organizers/:userID", r.getPublicOrganizerProfile)
 	}
 
-	organizersGroup := apiV1Group.Group("/organizers")
-	{
-		organizersGroup.GET("/:userID", r.getPublicOrganizerProfile)
-	}
-
-	// Register routes that require authentication.
 	protected := apiV1Group.Group("", middleware.Auth(jwtManager, sessionRepo))
-
-	protectedAuthGroup := protected.Group("/auth")
+	protectedAuth := protected.Group("/auth")
 	{
-		protectedAuthGroup.POST("/logout", r.logout)
-	}
+		protectedAuth.POST("/logout", r.logout)
+		protectedAuth.GET("/user", r.profile)
+		protectedAuth.PATCH("/user", r.updateProfile)
+		protectedAuth.PATCH("/user/password", r.changePassword)
 
-	userGroup := protected.Group("/user")
-	{
-		userGroup.GET("/profile", r.profile)
-		userGroup.PATCH("/profile", r.updateProfile)
-		userGroup.PATCH("/password", r.changePassword)
-	}
+		account := protectedAuth.Group("/user", middleware.RequireRoles(entity.RoleOrganizer))
+		{
+			account.GET("/organizer", r.getOwnOrganizerProfile)
+			account.PATCH("/organizer", r.updateOwnOrganizerProfile)
+		}
 
-	organizerGroup := protected.Group("/organizer", middleware.RequireRoles(entity.RoleOrganizer))
-	{
-		organizerGroup.GET("/profile", r.getOwnOrganizerProfile)
-		organizerGroup.PATCH("/profile", r.updateOwnOrganizerProfile)
-	}
-
-	adminGroup := protected.Group("/admin", middleware.RequireRoles(entity.RoleAdmin))
-	{
-		adminGroup.GET("/users", r.listUsers)
-		adminGroup.GET("/users/:userID", r.getUserByID)
-		adminGroup.PATCH("/users/:userID/role", r.updateUserRole)
-		adminGroup.GET("/users/:userID/organizer-profile", r.getOrganizerProfileByUserID)
-		adminGroup.PATCH("/users/:userID/organizer-profile", r.updateOrganizerProfileByUserID)
+		admin := protectedAuth.Group("/admin", middleware.RequireRoles(entity.RoleAdmin))
+		{
+			admin.GET("/users", r.listUsers)
+			admin.GET("/users/:userID", r.getUserByID)
+			admin.PATCH("/users/:userID/role", r.updateUserRole)
+			admin.GET("/users/:userID/organizer", r.getOrganizerProfileByUserID)
+			admin.PATCH("/users/:userID/organizer", r.updateOrganizerProfileByUserID)
+		}
 	}
 }
